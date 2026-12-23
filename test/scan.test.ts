@@ -12,26 +12,54 @@ const texts = (source: string) => scanFile("a.tsx", source).map((item) => item.t
 test("finds numbers with a policy name, wherever they are bound", () => {
   assert.deepEqual(texts(`
     const MAX_RETRIES = 3;
+    const TAX_RATE = 0.08;
+    const DISCOUNT_FACTOR = -0.5;
     const options = { sessionTimeout: 60 * 30, name: 5 };
     class A { graceDays = 14; }
     function f(limit = 20, { interval = 250 } = {}) {}
-  `), ["MAX_RETRIES = 3", "sessionTimeout = 60 * 30", "graceDays = 14", "limit = 20", "interval = 250"]);
+  `), [
+    "MAX_RETRIES = 3",
+    "TAX_RATE = 0.08",
+    "DISCOUNT_FACTOR = -0.5",
+    "sessionTimeout = 60 * 30",
+    "graceDays = 14",
+    "limit = 20",
+    "interval = 250",
+  ]);
+});
+
+test("finds policy allowlists and blocklists of strings", () => {
+  assert.deepEqual(texts(`
+    const ALLOWED_MIME_TYPES = ["image/png", "image/jpeg"] as const;
+    const BLOCKED_EXTENSIONS = new Set<string>([".exe", \`.sh\`]);
+    const MAX_ALLOWED_TIERS = ["free" as const, "pro"];
+    const emptyAllowed: string[] = [];
+    const ALLOWED_CODES = [200, 404];
+    const ALLOWED_COUNT = 5;
+  `), [
+    `ALLOWED_MIME_TYPES = ["image/png", "image/jpeg"] as const`,
+    "BLOCKED_EXTENSIONS = new Set<string>([\".exe\", `.sh`])",
+    `MAX_ALLOWED_TIERS = ["free" as const, "pro"]`,
+  ]);
 });
 
 test("ignores neutral values, other names and declared decisions", () => {
   assert.deepEqual(texts(`
-    const limit = 0; const minimum = 1; const accelerated = 5; const timeout = getTimeout();
-    const x = decision({ id: "x", question: "q", assume: { limit: 5 } });
+    const limit = 0; const minimum = 1; const discount = -1; const accelerated = 5; const timeout = getTimeout();
+    const x = decision({ id: "x", question: "q", assume: { limit: 5, taxRate: 0.08, allowed: ["a"] } });
   `), []);
 });
 
-test("finds hedging comments, but not strings", () => {
+test("finds hedging comments, but not strings or @assumes tags", () => {
   assert.deepEqual(texts(`
     // Keep deleted rows for now.
     const keep = true; /* assumed */
+    /** @assumes auth.session-ttl */
+    export function verify() {}
+    // @assumes auth.session-ttl -- placeholder until reviewed
     const text = "for now // placeholder";
     const view = <p>// guess</p>;
-  `), ["for now", "assumed"]);
+  `), ["for now", "assumed", "placeholder"]);
 });
 
 test("--since looks only at lines added since then", () => {

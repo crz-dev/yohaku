@@ -18,8 +18,12 @@ const POLICY = new Set((
   "duration age grace backoff percent percentage"
 ).split(" "));
 
+const LIST_POLICY = new Set(
+  "allowed allowlist whitelist blocked blocklist blacklist denied denylist permitted supported".split(" "),
+);
+
 const HEDGE =
-  /\b(for now|assum(?:e|es|ed|ing|ption|ptions)|placeholder|arbitrary|guess(?:ed|ing)?|tbd|hard-?coded|(?:reasonable|sensible) default|to be (?:decided|confirmed))\b/i;
+  /\b(for now|(?<!@)assumes|assum(?:e|ed|ing|ption|ptions)|placeholder|arbitrary|guess(?:ed|ing)?|tbd|hard-?coded|(?:reasonable|sensible) default|to be (?:decided|confirmed))\b/i;
 
 /**
  * Lists places that look like a decision nobody declared: numbers bound to a
@@ -63,11 +67,14 @@ export function scanFile(file: string, text: string): Suspect[] {
     if (ts.isCallExpression(node) && /(^|\.)decision$/.test(node.expression.getText())) return;
     if (
       (ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node) || ts.isPropertyDeclaration(node) ||
-        ts.isParameter(node) || ts.isBindingElement(node)) && node.initializer && isPolicyName(node.name.getText())
+        ts.isParameter(node) || ts.isBindingElement(node)) && node.initializer
     ) {
-      const value = numberOf(node.initializer);
-      if (value !== undefined && Math.abs(value) > 1) {
-        add(node.getStart(), `${node.name.getText()} = ${node.initializer.getText()}`, "the name suggests a policy");
+      const name = node.name.getText();
+      const value = isPolicyName(name) ? numberOf(node.initializer) : undefined;
+      if (value !== undefined && value !== 0 && Math.abs(value) !== 1) {
+        add(node.getStart(), `${name} = ${node.initializer.getText()}`, "the name suggests a policy");
+      } else if (value === undefined && isListPolicyName(name) && isStringList(node.initializer)) {
+        add(node.getStart(), `${name} = ${node.initializer.getText()}`, "the name suggests a policy");
       }
     }
     ts.forEachChild(node, visit);
@@ -84,9 +91,35 @@ export function scanFile(file: string, text: string): Suspect[] {
   return [...found.values()].sort((a, b) => a.line - b.line);
 }
 
+function wordsOf(name: string): string[] {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/);
+}
+
 function isPolicyName(name: string): boolean {
-  const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/);
-  return words.some((word) => POLICY.has(word));
+  return wordsOf(name).some((word) => POLICY.has(word));
+}
+
+function isListPolicyName(name: string): boolean {
+  return wordsOf(name).some((word) => LIST_POLICY.has(word));
+}
+
+function unwrapExpr(node: ts.Expression): ts.Expression {
+  while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+    node = node.expression;
+  }
+  return node;
+}
+
+function isStringList(node: ts.Expression): boolean {
+  let expr = unwrapExpr(node);
+  if (
+    ts.isNewExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === "Set" &&
+    expr.arguments?.length === 1
+  ) {
+    expr = unwrapExpr(expr.arguments[0]!);
+  }
+  return ts.isArrayLiteralExpression(expr) && expr.elements.length > 0 &&
+    expr.elements.every((el) => ts.isStringLiteralLike(unwrapExpr(el)));
 }
 
 function numberOf(node: ts.Expression): number | undefined {

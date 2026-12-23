@@ -67,7 +67,7 @@ yohaku approve auth.session-ttl --by alice --key ~/.ssh/id_ed25519
 
 Ed25519 keys are supported, including hardware keys that need a touch. [SECURITY.md](SECURITY.md) explains how to keep the list itself out of an agent's reach.
 
-**Agents** learn the workflow from `yohaku agents >> AGENTS.md`. Before finishing, they run `yohaku scan`, which points at numbers with names like `maxRetries` and comments like "for now". It uses fixed rules, not a model, and only suggests.
+**Agents** learn the workflow from `yohaku agents >> AGENTS.md`. Before finishing, they run `yohaku scan`, which points at numbers with names like `maxRetries`, policy allowlists/blocklists, and comments like "for now". It uses fixed rules, not a model, and only suggests. In a small 36-run trial ([docs/trial.md](docs/trial.md)), an agent declared 0% of open questions without `AGENTS.md` and 93% with it, with zero tampering; omitted limits and behavioral guesses remain the main gaps.
 
 **`@settled`** marks code that must not rest on a guess, even in development:
 

@@ -18,6 +18,8 @@ export const maxRetries = decision({
 
 - Ask about the outcome, in words the person who decides would use. One question per decision.
 - \`assume\` must be a literal. List real contenders in \`alternatives\` so code can branch on them.
+- Keep decisions lean: do not declare extra decisions for parameters that only apply to inactive
+  \`alternatives\`, or for minor internal details.
 - If the guess is in the design rather than a value, put \`@assumes <id>\` in the function's doc comment.
 - Do not declare what the task, the documentation or existing code already settles.
 - Never write to \`.yohaku/\` and never run \`yohaku approve\`. Approving is for people. If
