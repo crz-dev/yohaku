@@ -68,8 +68,9 @@ function configPath(project: string): string {
   return path.endsWith(".json") ? path : join(path, "tsconfig.json");
 }
 
-export function analyze(options: AnalyzeOptions): Analysis {
-  const config = configPath(options.project);
+/** Reads a tsconfig, refusing one that would lead to an empty analysis. */
+export function readProject(project: string): { root: string; fileNames: string[]; options: ts.CompilerOptions } {
+  const config = configPath(project);
   if (!existsSync(config)) throw new ProjectError(`no TypeScript project at ${config}`);
   const parsed = ts.getParsedCommandLineOfConfigFile(config, { noEmit: true }, {
     ...ts.sys,
@@ -84,8 +85,12 @@ export function analyze(options: AnalyzeOptions): Analysis {
   }
   const failure = parsed.errors.find((error) => error.category === ts.DiagnosticCategory.Error);
   if (failure) throw new ProjectError(flatten(failure));
-  const program = ts.createProgram(parsed.fileNames, parsed.options);
-  return new Analyzer(program, dirname(config), options.entries ?? []).run();
+  return { root: dirname(config), fileNames: parsed.fileNames, options: parsed.options };
+}
+
+export function analyze(options: AnalyzeOptions): Analysis {
+  const project = readProject(options.project);
+  return new Analyzer(ts.createProgram(project.fileNames, project.options), project.root, options.entries ?? []).run();
 }
 
 function flatten(diagnostic: ts.Diagnostic): string {
@@ -113,6 +118,7 @@ class Analyzer {
   private readonly tags = new Set<number>();
   /** target -> the nodes that depend on it */
   private readonly dependents = new Map<ts.Node, Set<ts.Node>>();
+  private readonly symbols = new Map<ts.Node, ts.Symbol | undefined>();
   private readonly units = new Map<ts.Node, boolean>();
   private readonly primitives = new Map<ts.Symbol, boolean>();
   private readonly linked = new Map<ts.Type, Set<ts.Type>>();
@@ -154,7 +160,7 @@ class Analyzer {
   }
 
   private isAnalyzed(file: ts.SourceFile): boolean {
-    return !file.isDeclarationFile && !this.isExternal(file) && !definesPrimitive(file);
+    return !file.isDeclarationFile && !this.isExternal(file);
   }
 
   private isExternal(file: ts.SourceFile): boolean {
@@ -491,9 +497,10 @@ class Analyzer {
   /** A value used at another type: reads through the new type must see what the old one holds. */
   private convert(node: ts.Expression): void {
     if (ts.isObjectLiteralExpression(node) || ts.isJsxAttributes(node) || ts.isLiteralExpression(node)) return;
-    const from = this.checker.getTypeAtLocation(node);
-    if (!isStructured(from)) return;
+    // Asking for the expected type is cheap, and most expressions have none.
     const to = this.checker.getContextualType(node);
+    if (!to && !ts.isAsExpression(node)) return;
+    const from = this.checker.getTypeAtLocation(node);
     if (to) this.link(to, from);
     if (ts.isAsExpression(node)) this.link(from, this.checker.getTypeAtLocation(node.expression));
   }
@@ -548,6 +555,11 @@ class Analyzer {
   // --- Declarations ----------------------------------------------------------
 
   private symbolAt(node: ts.Node): ts.Symbol | undefined {
+    if (!this.symbols.has(node)) this.symbols.set(node, this.findSymbol(node));
+    return this.symbols.get(node);
+  }
+
+  private findSymbol(node: ts.Node): ts.Symbol | undefined {
     const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
       ? this.checker.getShorthandAssignmentValueSymbol(node.parent)
       : this.checker.getSymbolAtLocation(node);
@@ -593,6 +605,7 @@ class Analyzer {
     const parent = node.parent;
     if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent) || ts.isImportClause(parent)) return;
     if (ts.isNamespaceImport(parent) || ts.isNamespaceExport(parent) || isInsideType(node)) return;
+    if (ts.isFunctionDeclaration(parent) && parent.name === node) return;
     if (this.isPrimitive(node)) {
       const callee = ts.isPropertyAccessExpression(parent) && parent.name === node ? parent : node;
       if (!ts.isCallExpression(callee.parent) || callee.parent.expression !== callee) this.report("indirect-use", node, hint);

@@ -1,11 +1,19 @@
 #!/usr/bin/env node
-import { createInterface } from "node:readline/promises";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { isatty } from "node:tty";
 import { parseArgs } from "node:util";
 import { ProjectError, analyze, projectRoot } from "./analyze.ts";
-import { readApprovals, removeApproval, writeApproval } from "./approvals.ts";
+import { ApproversError, readApprovals, readApprovers, removeApproval, signedText, writeApproval } from "./approvals.ts";
+import type { Approval } from "./approvals.ts";
+import { AGENT_INSTRUCTIONS } from "./agents.ts";
 import { check } from "./check.ts";
 import type { CheckResult, CheckedDecision, Finding } from "./check.ts";
 import { canonical } from "./evaluate.ts";
+import { scan } from "./scan.ts";
+import { NAMESPACE, NAME_PATTERN, isUnprotected, rejectSignature } from "./signatures.ts";
 
 const USAGE = `yohaku - a decision compiler for TypeScript
 
@@ -14,11 +22,15 @@ const USAGE = `yohaku - a decision compiler for TypeScript
   yohaku explain <id>               show a decision and every path to it
   yohaku approve <id> --by <name>   approve the current value (interactive)
   yohaku revoke <id>                withdraw an approval
+  yohaku scan [--since <git ref>]   list likely guesses that were not declared
+  yohaku agents                     print instructions for coding agents
 
   -p, --project <path>   tsconfig file or its directory (default: .)
       --entry <file>     check only what this file loads (repeatable)
+      --approvers <file> people whose signatures count (default: .yohaku/approvers)
+      --key <file>       SSH key to sign an approval with
       --note <text>      reason to record with an approval
-      --json             machine-readable output for check
+      --json             machine-readable output for check and scan
 
 Exit status: 0 passed, 1 failed, 2 could not run.`;
 
@@ -75,13 +87,42 @@ function printDecision(item: CheckedDecision): void {
     print(clean(`  approved      ${canonical(item.approval.value)} by ${item.approval.approvedBy}, ${item.approval.approvedAt}`));
     if (item.approval.question !== item.question) print(clean(`  when asked    ${item.approval.question}`));
   }
+  if (item.rejection) print(clean(`  not counted   ${item.rejection}`));
   print(`  dependents    ${item.dependents.length}`);
   for (const dependent of item.dependents) {
     print(clean(`    ${dependent.file}:${dependent.line}  ${dependent.path.join(" -> ")}`));
   }
 }
 
-async function main(argv: string[]): Promise<number> {
+/** Signs with the OpenSSH tools, so that passphrases, agents and hardware keys work as usual. */
+function sign(approval: Approval, key: string): Approval {
+  const directory = mkdtempSync(join(tmpdir(), "yohaku-sign-"));
+  try {
+    writeFileSync(join(directory, "approval"), signedText(approval));
+    // Runs in an empty directory because Windows looks there for the program first.
+    execFileSync("ssh-keygen", ["-Y", "sign", "-n", NAMESPACE, "-f", key, "approval"], { cwd: directory, stdio: "inherit" });
+    return { ...approval, signature: readFileSync(join(directory, "approval.sig"), "utf8").replaceAll("\r", "") };
+  } catch (error) {
+    const missing = (error as { code?: string }).code === "ENOENT";
+    throw new UsageError(missing ? "signing needs ssh-keygen, which is part of OpenSSH" : "the approval was not signed");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Reads a line without opening `process.stdin`. On Windows the stream would keep
+ * reading in the background and swallow the passphrase meant for ssh-keygen.
+ */
+function ask(question: string): string {
+  process.stdout.write(question);
+  const bytes: number[] = [];
+  const byte = Buffer.alloc(1);
+  while (readSync(0, byte) === 1 && byte[0] !== 10) bytes.push(byte[0]!);
+  return Buffer.from(bytes).toString("utf8").trim();
+}
+
+function main(argv: string[]): number {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -92,6 +133,9 @@ async function main(argv: string[]): Promise<number> {
       json: { type: "boolean", default: false },
       by: { type: "string" },
       note: { type: "string" },
+      key: { type: "string" },
+      approvers: { type: "string" },
+      since: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -100,11 +144,27 @@ async function main(argv: string[]): Promise<number> {
     print(USAGE);
     return values.help ? 0 : 2;
   }
-  if (extra.length > 0 || (command === "check" && id)) throw new UsageError("too many arguments");
+  if (extra.length > 0 || (id && ["check", "scan", "agents"].includes(command))) {
+    throw new UsageError("too many arguments");
+  }
+  if (command === "agents") {
+    process.stdout.write(AGENT_INSTRUCTIONS);
+    return 0;
+  }
+  if (command === "scan") {
+    const suspects = scan(values.project, values.since);
+    if (values.json) print(JSON.stringify(suspects, null, 2));
+    else {
+      for (const { file, line, text, reason } of suspects) print(clean(`${file}:${line}: ${text} (${reason})`));
+      print(`${plural(suspects.length, "possible undeclared decision")}`);
+    }
+    return 0;
+  }
 
   const root = projectRoot(values.project);
+  const approvers = readApprovers(root, values.approvers);
   const run = (production: boolean) =>
-    check(analyze({ project: values.project, entries: values.entry }), readApprovals(root), production);
+    check(analyze({ project: values.project, entries: values.entry }), readApprovals(root), production, approvers);
 
   if (command === "check") {
     const result = run(values.production);
@@ -131,39 +191,47 @@ async function main(argv: string[]): Promise<number> {
   printDecision(item);
   if (command === "explain") return 0;
 
-  if (!values.by?.trim()) throw new UsageError("approve needs --by <name>");
+  const by = values.by ?? "";
+  if (!NAME_PATTERN.test(by)) throw new UsageError("approve needs --by <name>, a plain name such as a user name");
   if (item.status === "approved") {
     print("\nalready approved");
     return 0;
   }
+  if (approvers && !values.key) throw new UsageError("this project only accepts signed approvals; pass --key <file>");
+  const key = values.key && resolve(values.key);
+  if (key && !existsSync(key)) throw new UsageError(`no key at ${key}`);
+  if (key && isUnprotected(readFileSync(key, "utf8"))) {
+    print("\nwarning: this key has no passphrase, so any program running as you can approve with it");
+  }
   // Keeps an agent from approving by habit. It is not a security boundary; see SECURITY.md.
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+  if (!isatty(0) || !isatty(1)) {
     throw new UsageError("approve must be run by a person in an interactive terminal");
   }
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await prompt.question(`\nType the id to approve ${clean(canonical(item.value))}: `);
-  prompt.close();
-  if (answer.trim() !== id) {
+  if (ask(`\nType the id to approve ${clean(canonical(item.value))}: `) !== id) {
     print("not approved");
     return 1;
   }
-  writeApproval(root, {
+  let approval: Approval = {
     version: 1,
     id,
     question: item.question,
     value: item.value,
-    approvedBy: values.by.trim(),
+    approvedBy: by,
     approvedAt: new Date().toISOString(),
     ...(values.note ? { note: values.note } : {}),
-  });
+  };
+  if (key) approval = sign(approval, key);
+  const rejection = approvers && rejectSignature(signedText(approval), approval.signature ?? "", by, approvers);
+  if (rejection) throw new UsageError(`not approved: ${rejection}`);
+  writeApproval(root, approval);
   print(`approved ${id}`);
   return 0;
 }
 
 try {
-  process.exitCode = await main(process.argv.slice(2));
+  process.exitCode = main(process.argv.slice(2));
 } catch (error) {
-  const known = error instanceof UsageError || error instanceof ProjectError ||
+  const known = error instanceof UsageError || error instanceof ProjectError || error instanceof ApproversError ||
     (error as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
   process.stderr.write(`yohaku: ${known ? clean((error as Error).message) : (error as Error).stack}\n`);
   process.exitCode = 2;

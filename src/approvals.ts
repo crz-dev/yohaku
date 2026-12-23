@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { canonical } from "./evaluate.ts";
 import type { Static } from "./index.ts";
+import { NAME_PATTERN, parseApprovers } from "./signatures.ts";
+import type { Approver } from "./signatures.ts";
 
 /** A human's answer. It covers one question and one value; change either and it no longer applies. */
 export interface Approval {
@@ -12,6 +14,8 @@ export interface Approval {
   readonly approvedBy: string;
   readonly approvedAt: string;
   readonly note?: string;
+  /** SSH signature over everything else in the file. */
+  readonly signature?: string;
 }
 
 export interface ApprovalStore {
@@ -19,7 +23,7 @@ export interface ApprovalStore {
   readonly invalid: readonly { readonly file: string; readonly reason: string }[];
 }
 
-export type Status = "approved" | "stale" | "provisional";
+export type Status = "approved" | "unverified" | "stale" | "provisional";
 
 export const ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const DIRECTORY = join(".yohaku", "approvals");
@@ -43,6 +47,27 @@ export function readApprovals(root: string): ApprovalStore {
   return { approvals, invalid };
 }
 
+/**
+ * The people whose signatures count, or `undefined` if approvals are not signed.
+ * A file that was asked for by name must exist; otherwise deleting it would turn checking off.
+ */
+export function readApprovers(root: string, path?: string): Approver[] | undefined {
+  const file = path ?? join(root, ".yohaku", "approvers");
+  if (path === undefined && !existsSync(file)) return undefined;
+  try {
+    return parseApprovers(readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new ApproversError(`cannot use approvers file ${file}: ${(error as Error).message}`);
+  }
+}
+
+export class ApproversError extends Error {}
+
+/** The exact text a signature covers. */
+export function signedText({ signature: _, ...rest }: Approval): string {
+  return canonical(rest as unknown as Static);
+}
+
 export function writeApproval(root: string, approval: Approval): void {
   parse(approval);
   mkdirSync(join(root, DIRECTORY), { recursive: true });
@@ -60,7 +85,7 @@ export function removeApproval(root: string, id: string): boolean {
 export function statusOf(
   decision: { readonly question: string; readonly value: Static },
   approval: Approval | undefined,
-): Status {
+): Exclude<Status, "unverified"> {
   if (!approval) return "provisional";
   const matches =
     approval.question === decision.question && canonical(approval.value) === canonical(decision.value);
@@ -76,6 +101,10 @@ function parse(data: unknown): Approval {
     if (typeof value !== "string" || value.trim() === "") throw new Error(`"${key}" must be a non-empty string`);
   }
   if (!ID_PATTERN.test(record["id"] as string)) throw new Error("malformed id");
+  if (!NAME_PATTERN.test(record["approvedBy"] as string)) throw new Error('"approvedBy" must be a plain name, like a user name');
+  for (const key of ["note", "signature"]) {
+    if (record[key] !== undefined && typeof record[key] !== "string") throw new Error(`"${key}" must be a string`);
+  }
   if (record["value"] === undefined) throw new Error('"value" is missing');
   return data as Approval;
 }

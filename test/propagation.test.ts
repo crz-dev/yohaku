@@ -140,6 +140,12 @@ propagates("through structural conversion without an implements clause", `
   export const run = () => use(new Fixed());
 `, { yes: ["use", "run"] });
 
+propagates("through structural conversion in a shorthand property", `
+  interface Policy { limit: number }
+  const use = (options: { policy: Policy }) => options.policy.limit;
+  export const run = () => { const policy = { limit: ttl }; return use({ policy }); };
+`, { yes: ["use", "run"] });
+
 propagates("through overrides", `
   class Base { limit() { return 1; } }
   export class Derived extends Base { override limit() { return ttl; } }

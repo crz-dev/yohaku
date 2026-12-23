@@ -50,10 +50,24 @@ npm run example
 | `yohaku explain <id>` | Show a decision and the path from everything that depends on it. |
 | `yohaku approve <id> --by <name>` | Approve the current value. Needs a person at a terminal. |
 | `yohaku revoke <id>` | Withdraw an approval. |
+| `yohaku scan --since main` | List likely guesses that nobody declared. |
+| `yohaku agents` | Print instructions for coding agents. |
 
 Put the gate in front of your build: `"build": "yohaku check --production && vite build"`.
 
-**Approvals** are files in `.yohaku/approvals`, reviewed like code. Each covers one question and one value. If either changes, the approval is stale and production is blocked again. [SECURITY.md](SECURITY.md) explains how to stop an agent from approving its own work.
+**Approvals** are files in `.yohaku/approvals`, reviewed like code. Each covers one question and one value. If either changes, the approval is stale and production is blocked again.
+
+**Signatures** keep an agent from approving its own work. List who may approve, with their SSH keys, and sign with yours:
+
+```
+mkdir -p .yohaku
+echo "alice $(cut -d" " -f1,2 ~/.ssh/id_ed25519.pub)" >> .yohaku/approvers
+yohaku approve auth.session-ttl --by alice --key ~/.ssh/id_ed25519
+```
+
+Ed25519 keys are supported, including hardware keys that need a touch. [SECURITY.md](SECURITY.md) explains how to keep the list itself out of an agent's reach.
+
+**Agents** learn the workflow from `yohaku agents >> AGENTS.md`. Before finishing, they run `yohaku scan`, which points at numbers with names like `maxRetries` and comments like "for now". It uses fixed rules, not a model, and only suggests.
 
 **`@settled`** marks code that must not rest on a guess, even in development:
 

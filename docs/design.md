@@ -23,7 +23,7 @@ This has the shape of an effect system, with approval as the handler. The set of
 | [Expiring TODOs](https://github.com/sindresorhus/eslint-plugin-unicorn/blob/master/docs/rules/expiring-todo-comments.md) | A comment | Not linked | Deleting the comment | Yes, once expired |
 | **Yohaku** | A value nobody has agreed to | Inferred from the program, transitive | Approval of that exact value | Yes |
 
-None of the ingredients is new. We did not find another tool that combines them: working code with an unresolved status, inferred transitive propagation, and a gate opened by an approval bound to the value. AssumptionMiner and Kibi solve neighbouring problems and could feed Yohaku: the first finds assumptions nobody declared, which Yohaku cannot do.
+None of the ingredients is new. We did not find another tool that combines them: working code with an unresolved status, inferred transitive propagation, and a gate opened by an approval bound to the value. AssumptionMiner and Kibi solve neighbouring problems and could feed Yohaku: the first recovers assumptions nobody declared, where `yohaku scan` only offers simple hints.
 
 This survey was made in December 2026 from papers and public documentation, not by running the tools.
 
@@ -36,6 +36,10 @@ This survey was made in December 2026 from papers and public documentation, not 
 ### Why closed literals
 
 `assume: DEFAULT_TTL` is rejected. Otherwise somebody could change `DEFAULT_TTL` and with it an approved decision, while its declaration and approval stayed the same.
+
+## Signed approvals
+
+A signature covers every field of the approval in canonical form, under the SSH namespace `yohaku`, so it cannot be moved to another value or reused from a git commit. Signing is left to `ssh-keygen`, which handles passphrases, agents and hardware keys. Verifying is done in process with Node's Ed25519, so CI does not depend on another program. An unreadable list of approvers stops the check; it never falls back to unsigned approvals.
 
 ## The analysis
 
@@ -60,6 +64,10 @@ Propagation misses:
 It over-reports when two objects share a type but only one holds the decision.
 
 The gate and propagation both stop at compiled dependencies: decisions inside a package that ships only `.d.ts` files are invisible. Check such packages where they are built. Files outside the tsconfig, workers loaded by URL, and single-file components (`.vue`, `.svelte`) are not seen either.
+
+### Cost
+
+The checker has to compute most types, so expect somewhat more than a full type check. On the TypeScript 6.0.3 compiler and language service (266 files, 277,000 lines), one run took 39 s and 1.3 GB on a desktop PC, against 18 s for checking types alone. Code this tightly recursive also shows the limit of reference-level propagation: one decision inside the type printer had 5,729 dependents.
 
 ## Why TypeScript 6
 

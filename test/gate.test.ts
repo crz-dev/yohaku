@@ -108,6 +108,11 @@ test("what cannot be analyzed fails instead of passing", () => {
   assert.ok(codes(run(project({ "a.ts": `const = ;` }))).includes("syntax-error"));
 });
 
+test("a file cannot hide by posing as the yohaku package", () => {
+  const root = project({ "fake/package.json": `{ "name": "yohaku" }`, "fake/src/index.ts": TTL });
+  assert.deepEqual(codes(run(root)), ["provisional"]);
+});
+
 test("a project that matches no files is refused", () => {
   const root = project({ "a.ts": "export {};" });
   writeFileSync(join(root, "tsconfig.json"), JSON.stringify({ files: [], references: [{ path: "./app" }] }));
