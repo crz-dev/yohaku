@@ -39,6 +39,14 @@ test("approve refuses to run without a person at a terminal", () => {
   assert.equal(existsSync(join(root, ".yohaku")), false);
 });
 
+test("approve refuses while the analysis has gaps", () => {
+  const root = project({ "ttl.ts": TTL, "a.ts": `import "./gone";` });
+  const result = yohaku("approve", "ttl", "--by", "alice", "-p", root);
+  assert.equal(result.status, 2);
+  assert.match(result.stdout, /unanalyzed-import/);
+  assert.match(result.stderr, /may be incomplete/);
+});
+
 test("source text cannot control the reviewer's terminal", () => {
   const root = project({ "a.ts": `import { decision } from "yohaku";
     decision({ id: "x", question: "Safe?\\u001b[2K\\u202e", assume: "\\u009b1A" });` });

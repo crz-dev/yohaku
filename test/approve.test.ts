@@ -37,7 +37,8 @@ test("a person can approve and sign at a terminal", { skip, timeout: 60_000 }, a
   const declined = await inTerminal(root, approve, [[/Type the id/, "no"]]);
   assert.deepEqual([declined.status, existsSync(file)], [1, false], declined.output);
 
-  const plain = await inTerminal(root, approve, [[/Type the id/, "ttl"]]);
+  const plain = await inTerminal(root, [...approve, "--note", "asked-legal"], [[/Type the id/, "ttl"]]);
+  assert.match(plain.output, /How long\?\s+3600, approved by alice, note: asked-legal\s+Type the id/);
   assert.deepEqual([plain.status, existsSync(file)], [0, true], plain.output);
 
   writeFileSync(join(root, ".yohaku", "approvers"), `alice ${readFileSync(`${key}.pub`, "utf8")}`);

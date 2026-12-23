@@ -197,6 +197,13 @@ function main(argv: string[]): number {
     print("\nalready approved");
     return 0;
   }
+  // These two do not affect what is shown; approving can even be what resolves them.
+  const gaps = result.errors.filter(({ code }) => code !== "unsettled" && code !== "invalid-approval");
+  if (gaps.length > 0) {
+    print();
+    for (const finding of gaps) printFinding("error", finding);
+    throw new UsageError("the list of dependents may be incomplete; fix these errors before approving");
+  }
   if (approvers && !values.key) throw new UsageError("this project only accepts signed approvals; pass --key <file>");
   const key = values.key && resolve(values.key);
   if (key && !existsSync(key)) throw new UsageError(`no key at ${key}`);
@@ -207,7 +214,11 @@ function main(argv: string[]): number {
   if (!isatty(0) || !isatty(1)) {
     throw new UsageError("approve must be run by a person in an interactive terminal");
   }
-  if (ask(`\nType the id to approve ${clean(canonical(item.value))}: `) !== id) {
+  // Repeats what will be recorded, because a long list of dependents may have pushed it off the screen.
+  print();
+  print(clean(item.question));
+  print(clean(`  ${canonical(item.value)}, approved by ${by}${values.note ? `, note: ${values.note}` : ""}`));
+  if (ask(`Type the id to approve ${clean(canonical(item.value))}: `) !== id) {
     print("not approved");
     return 1;
   }
