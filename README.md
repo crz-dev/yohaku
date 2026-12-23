@@ -41,7 +41,17 @@ npm ci
 npm run example
 ```
 
-There are two packages: `packages/yohaku` is `decision()`, with no dependencies, and `packages/cli` is the `yohaku` command.
+To use it in a project of your own until then, pack it here and install the two files there:
+
+```
+npm run build && npm pack --workspaces
+cd ../your-project
+npm install ../yohaku/yohaku-0.1.0.tgz
+npm install --save-dev ../yohaku/yohaku-cli-0.1.0.tgz
+npx yohaku check
+```
+
+`yohaku` is `decision()`, with no dependencies. `yohaku-cli` is the checker, which brings its own TypeScript.
 
 ## Use it
 
@@ -69,7 +79,7 @@ yohaku approve auth.session-ttl --by alice --key ~/.ssh/id_ed25519
 
 Ed25519 keys are supported, including hardware keys that need a touch. [SECURITY.md](SECURITY.md) explains how to keep the list itself out of an agent's reach.
 
-**Agents** learn the workflow from `yohaku agents >> AGENTS.md`. Before finishing, they run `yohaku scan`, which points at numbers with names like `maxRetries`, policy allowlists/blocklists, and comments like "for now". It uses fixed rules, not a model, and only suggests. In a small 36-run trial ([docs/trial.md](docs/trial.md)), an agent declared 0% of open questions without `AGENTS.md` and 93% with it, with zero tampering; omitted limits and behavioral guesses remain the main gaps.
+**Agents** learn the workflow from `npx yohaku agents >> AGENTS.md`. Before finishing, they run `yohaku scan`, which points at numbers with names like `maxRetries`, policy allowlists/blocklists, and comments like "for now". It uses fixed rules, not a model, and only suggests. In a small 36-run trial ([docs/trial.md](docs/trial.md)), an agent declared 0% of open questions without `AGENTS.md` and 93% with it, with zero tampering; omitted limits and behavioral guesses remain the main gaps.
 
 **`@settled`** marks code that must not rest on a guess, even in development:
 
