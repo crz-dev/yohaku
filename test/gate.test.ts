@@ -113,6 +113,23 @@ test("a file cannot hide by posing as the yohaku package", () => {
   assert.deepEqual(codes(run(root)), ["provisional"]);
 });
 
+test("nothing else can take the place of the yohaku package", () => {
+  const fake = "function decision<T>(spec: { id: string; question: string; assume: T }): T;";
+  const disguises: Record<string, string>[] = [
+    { "env.d.ts": `declare module "yohaku" { export ${fake} }` },
+    { "more.ts": `declare module "yohaku" { export ${fake} } export {};` },
+  ];
+  for (const files of disguises) {
+    const result = run(project({ "ttl.ts": TTL, ...files }));
+    assert.ok(codes(result).includes("unanalyzed-import"), Object.keys(files)[0]);
+  }
+  const nested = project(
+    { "src/ttl.ts": TTL, "src/node_modules/yohaku/index.d.ts": `export declare ${fake}` }, { paths: {} });
+  assert.deepEqual(codes(run(nested)), ["unanalyzed-import"]);
+  const viaExport = project({ "env.d.ts": `declare module "yohaku" { export ${fake} }`, "again.ts": `export { decision } from "yohaku";` });
+  assert.deepEqual(codes(run(viaExport)), ["unanalyzed-import"]);
+});
+
 test("a project that matches no files is refused", () => {
   const root = project({ "a.ts": "export {};" });
   writeFileSync(join(root, "tsconfig.json"), JSON.stringify({ files: [], references: [{ path: "./app" }] }));

@@ -100,6 +100,7 @@ test("an unusable approvers file is an error", () => {
   for (const text of ["alice", "alice ssh-ed25519 AAAA", `* ${alice}`, `alice ${alice.replace("ssh-ed25519", "ssh-rsa")}`, alice]) {
     assert.throws(() => parseApprovers(text), /line 1/, text);
   }
+  for (const text of ["", "\n", "# nobody yet\n"]) assert.throws(() => parseApprovers(text), /lists nobody/);
   const root = project({ "ttl.ts": TTL });
   assert.equal(readApprovers(root), undefined);
   assert.throws(() => readApprovers(root, join(root, "gone")), ApproversError);

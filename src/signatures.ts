@@ -26,6 +26,7 @@ export function parseApprovers(text: string): Approver[] {
     }
     approvers.push({ name, key: Buffer.from(key, "base64").toString("base64") });
   });
+  if (approvers.length === 0) throw new Error("it lists nobody");
   return approvers;
 }
 

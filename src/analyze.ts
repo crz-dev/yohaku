@@ -601,6 +601,13 @@ class Analyzer {
       const specifier = node.arguments[0] && unwrap(node.arguments[0]);
       if (specifier && ts.isStringLiteralLike(specifier) && specifier.text === "yohaku") this.report("indirect-use", node, hint);
     }
+    if (ts.isStringLiteral(node) && node.text === "yohaku" && isModuleSpecifier(node)) {
+      // A `declare module "yohaku"` or a nested node_modules can put something else behind the name.
+      const declarations = this.checker.getSymbolAtLocation(node)?.declarations ?? [];
+      if (!declarations.every((item) => definesPrimitive(item.getSourceFile()))) {
+        this.report("unanalyzed-import", node, '"yohaku" is replaced or extended by something other than the yohaku package');
+      }
+    }
     if (!ts.isIdentifier(node)) return;
     const parent = node.parent;
     if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent) || ts.isImportClause(parent)) return;
@@ -796,6 +803,10 @@ function isDynamicImport(node: ts.Node): node is ts.CallExpression {
 
 function isRequire(node: ts.Node): node is ts.CallExpression {
   return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require";
+}
+
+function isModuleSpecifier(node: ts.StringLiteral): boolean {
+  return ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent) || ts.isExternalModuleReference(node.parent);
 }
 
 function isElementKey(node: ts.Node): boolean {
