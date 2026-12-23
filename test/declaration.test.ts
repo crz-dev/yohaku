@@ -45,6 +45,7 @@ for (const [name, body] of Object.entries({
   "a namespace value": `import * as y from "yohaku"; const { decision: d } = y;`,
   "bracket access": `import * as y from "yohaku"; y["decision"]({ id: "x", question: "q", assume: 1 });`,
   "a cast": `(decision as any)({ id: "x", question: "q", assume: 1 });`,
+  "a parenthesized dynamic import": `import(("yohaku")).then((y) => y);`,
   "a dynamic import": `import("yohaku").then((y) => y);`,
   "a bound call": `decision.call(null, { id: "x", question: "q", assume: 1 });`,
 })) {

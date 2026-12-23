@@ -99,6 +99,9 @@ test("what cannot be analyzed fails instead of passing", () => {
   assert.deepEqual(codes(run(project({ "a.ts": `import "./auth.service";` }))), ["unanalyzed-import"]);
   assert.deepEqual(codes(run(project({ "a.ts": `import { x } from "not-installed"; x();` }))), ["unanalyzed-import"]);
   assert.deepEqual(codes(run(project({ "a.ts": `import "./b.js";`, "b.js": `1;` }))), ["unanalyzed-import"]);
+  const alias = project({ "ttl.ts": TTL, "env.d.ts": `declare module "@app/ttl" { export const ttl: number }`, "a.ts": `import "@app/ttl";` });
+  assert.deepEqual(codes(run(alias)), ["provisional"]);
+  assert.deepEqual(codes(run(alias, true, ["a.ts"])), ["unanalyzed-import"]);
   const computed = project({ "a.ts": `export const load = (name: string) => import(name);` });
   assert.equal(run(computed).ok, true);
   assert.deepEqual(codes(run(computed, true, ["a.ts"])), ["unanalyzed-import"]);
@@ -109,6 +112,7 @@ test("a project that matches no files is refused", () => {
   const root = project({ "a.ts": "export {};" });
   writeFileSync(join(root, "tsconfig.json"), JSON.stringify({ files: [], references: [{ path: "./app" }] }));
   assert.throws(() => run(root), ProjectError);
+  assert.throws(() => run(project({ "env.d.ts": "export {};" })), ProjectError);
   assert.throws(() => run(join(root, "nowhere")), ProjectError);
 });
 

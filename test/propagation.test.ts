@@ -94,6 +94,38 @@ propagates("through parameter properties", `
   export const use = (session: Session) => session.expired(5);
 `, { yes: ["Session.expired", "use"] });
 
+propagates("through overloads, to the implementation", `
+  class Session {
+    private limit = 0;
+    constructor(limit: number); constructor(limit: string);
+    constructor(limit: number | string) { this.limit = Number(limit); }
+    expired(age: number) { return age > this.limit; }
+  }
+  let last = 0;
+  function keep(a: string, b: number): void; function keep(a: number): void;
+  function keep(...all: unknown[]) { last = Number(all[1]); }
+  export const make = () => new Session(ttl);
+  export const use = (session: Session) => session.expired(5);
+  export const save = () => keep("a", ttl);
+  export const read = () => last;
+`, { yes: ["Session.expired", "use", "read"] });
+
+propagates("through setters", `
+  class Session {
+    private _limit = 0;
+    set limit(value: number) { this._limit = value; }
+    expired(age: number) { return age > this._limit; }
+  }
+  export function configure(session: Session) { session.limit = ttl; }
+  export const use = (session: Session) => session.expired(5);
+`, { yes: ["Session._limit", "Session.expired", "use"] });
+
+propagates("not from a lookup into the collection", `
+  const rates = new Map([[3600, "hourly"]]);
+  export const lookup = () => rates.get(ttl);
+  export const all = () => [...rates.values()];
+`, { yes: ["lookup"], no: ["rates", "all"] });
+
 propagates("through interfaces, to callers that never see the class", `
   interface Policy { limit(): number }
   class Fixed implements Policy { limit() { return ttl; } }

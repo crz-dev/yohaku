@@ -142,6 +142,7 @@ class Analyzer {
 
   private collectFiles(): ts.SourceFile[] {
     const own = this.program.getSourceFiles().filter((file) => this.isAnalyzed(file));
+    if (own.length === 0) throw new ProjectError("the project has only declaration files, so there is nothing to check");
     const queue = this.entries.length === 0 ? own : this.entries.map((entry) => {
       const file = this.program.getSourceFile(resolve(entry));
       if (!file || !this.isAnalyzed(file)) throw new ProjectError(`entry ${entry} is not part of the project`);
@@ -169,7 +170,11 @@ class Analyzer {
         specifier.text, file.fileName, this.program.getCompilerOptions(), ts.sys, undefined, undefined, mode,
       );
       if (!resolvedModule) {
-        if (isBuiltin(specifier.text) || ASSET.test(specifier.text) || this.checker.getSymbolAtLocation(specifier)) return;
+        if (isBuiltin(specifier.text) || ASSET.test(specifier.text)) return;
+        // `declare module "x"` gives a type but no file. When the whole project is checked, the file is
+        // covered anyway. From --entry it would be skipped, unless a package vouches for the module.
+        const ambient = this.checker.getSymbolAtLocation(specifier)?.declarations;
+        if (ambient && (this.entries.length === 0 || ambient.some((item) => this.isExternal(item.getSourceFile())))) return;
         this.report("unanalyzed-import", specifier, `cannot resolve "${specifier.text}", so its decisions are unknown`);
         return;
       }
@@ -188,7 +193,7 @@ class Analyzer {
       } else if (ts.isExternalModuleReference(node)) {
         if (ts.isStringLiteralLike(node.expression)) follow(node.expression);
       } else if (isDynamicImport(node) || isRequire(node)) {
-        const specifier = node.arguments[0];
+        const specifier = node.arguments[0] && unwrap(node.arguments[0]);
         if (specifier && ts.isStringLiteralLike(specifier)) follow(specifier);
         else if (this.entries.length > 0) {
           this.report("unanalyzed-import", node, "a computed import cannot be followed from --entry; check the whole project instead");
@@ -366,7 +371,10 @@ class Analyzer {
 
   private flowToSymbol(symbol: ts.Symbol | undefined, value: ts.Node): void {
     for (const declaration of symbol?.declarations ?? []) {
-      if (!this.isExternal(declaration.getSourceFile())) this.flow(this.nodeFor(declaration), value);
+      if (this.isExternal(declaration.getSourceFile())) continue;
+      this.flow(this.nodeFor(declaration), value);
+      const parameter = ts.isSetAccessorDeclaration(declaration) && declaration.parameters[0];
+      if (parameter) this.flow(this.nodeFor(parameter), value);
     }
   }
 
@@ -430,6 +438,8 @@ class Analyzer {
     const args = node.arguments ?? [];
     const callee = this.checker.getResolvedSignature(node)?.declaration;
     if (callee && !this.isExternal(callee.getSourceFile())) {
+      const body = implementationOf(callee);
+      if (body) this.linkParameters(callee, body);
       const parameters = valueParameters(callee);
       const spread = args.findIndex(ts.isSpreadElement);
       parameters.forEach((parameter, index) => {
@@ -440,14 +450,16 @@ class Analyzer {
         });
       });
     }
-    // `items.push(x)` writes to `items`. Limited to locals and built-in collections:
-    // otherwise `logger.info(x)` would make every user of the logger depend on `x`.
+    // `items.push(x)` writes to `items`, and `items.includes(x)` does not. For other types we cannot
+    // tell, so only locals are assumed to change: otherwise `logger.info(x)` would make every user of
+    // the logger depend on `x`.
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const receiver = unwrap(node.expression.expression);
       const key = ts.isPropertyAccessExpression(receiver) ? receiver.name : receiver;
       if (!ts.isIdentifier(key) && !ts.isPrivateIdentifier(key)) return;
       const owner = this.checker.getTypeAtLocation(receiver).getSymbol()?.declarations ?? [];
       const builtin = owner.some((item) => this.program.isSourceFileDefaultLibrary(item.getSourceFile()));
+      if (builtin && !MUTATORS.has(node.expression.name.text)) return;
       for (const declaration of this.symbolAt(key)?.declarations ?? []) {
         if (this.isExternal(declaration.getSourceFile())) continue;
         const target = this.nodeFor(declaration);
@@ -525,8 +537,11 @@ class Analyzer {
     if (!outer || !inner || outer === inner) return;
     const parameters = valueParameters(outer as ts.SignatureDeclaration);
     valueParameters(inner as ts.SignatureDeclaration).forEach((parameter, index) => {
-      const source = parameters[index];
-      if (source) this.depend(this.nodeFor(parameter), this.nodeFor(source));
+      parameters.forEach((source, position) => {
+        const meets = position === index || (parameter.dotDotDotToken && position > index) ||
+          (source.dotDotDotToken && position < index);
+        if (meets) this.depend(this.nodeFor(parameter), this.nodeFor(source));
+      });
     });
   }
 
@@ -571,7 +586,7 @@ class Analyzer {
       if (callee && definesPrimitive(callee.getSourceFile())) this.report("indirect-use", node, hint);
     }
     if (isDynamicImport(node) || isRequire(node)) {
-      const specifier = node.arguments[0];
+      const specifier = node.arguments[0] && unwrap(node.arguments[0]);
       if (specifier && ts.isStringLiteralLike(specifier) && specifier.text === "yohaku") this.report("indirect-use", node, hint);
     }
     if (!ts.isIdentifier(node)) return;
@@ -729,6 +744,10 @@ class Analyzer {
 
 // --- Syntax helpers ------------------------------------------------------------
 
+const MUTATORS = new Set([
+  "add", "append", "copyWithin", "delete", "enqueue", "fill", "push", "set", "splice", "unshift", "write",
+]);
+
 const ASSET = /\.(css|scss|sass|less|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp[34]|webm|wasm|json|txt|md|html)$/;
 
 const packageNames = new Map<string, string | undefined>();
@@ -800,6 +819,18 @@ function isShortCircuit(kind: ts.SyntaxKind): boolean {
 function valueParameters(node: ts.SignatureDeclaration | ts.JSDocSignature): ts.ParameterDeclaration[] {
   return (node.parameters as readonly ts.Node[]).filter((item): item is ts.ParameterDeclaration =>
     ts.isParameter(item) && !(ts.isIdentifier(item.name) && item.name.text === "this"));
+}
+
+/** The overload that has a body, given one that does not. Calls resolve to the latter. */
+function implementationOf(node: ts.SignatureDeclaration | ts.JSDocSignature): ts.Node | undefined {
+  if (!(ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node)) || node.body) {
+    return undefined;
+  }
+  const name = node.name?.getText();
+  const siblings: readonly ts.Node[] = ts.isClassLike(node.parent) ? node.parent.members
+    : ts.isSourceFile(node.parent) || ts.isBlock(node.parent) || ts.isModuleBlock(node.parent) ? node.parent.statements : [];
+  return siblings.find((item) =>
+    item.kind === node.kind && (item as ts.FunctionLikeDeclaration).body && (item as ts.NamedDeclaration).name?.getText() === name);
 }
 
 function isStructured(type: ts.Type): boolean {
