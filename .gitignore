@@ -1,0 +1,27 @@
+# Dependencies and output
+node_modules/
+dist/
+coverage/
+*.tgz
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+
+# Local tools, editors and systems
+.claude/
+.gemini/
+.agents/
+.idea/
+.vscode/
+*.log
+*.local
+.DS_Store
+Thumbs.db
+
+# Note: .yohaku/approvals is meant to be committed.
