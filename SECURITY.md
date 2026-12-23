@@ -14,23 +14,51 @@ Without `.yohaku/approvers`, approvals are plain files that anybody with write a
 
 Signatures move the question from "who can write an approval?" to "who can change the list of approvers, or skip the check?". Settle that outside the reach of the agent:
 
-1. **Keep the trusted list out of the change being checked.** In CI, take it from a repository variable, which a pull request cannot edit:
+1. **Check in a job of its own, with your own copy of Yohaku and your own list.** Tests, builds and install scripts are code from the pull request. If they run first in the same job, they can replace the tool:
    ```yaml
-   - run: |
-       printf '%s\n' "$APPROVERS" > "$RUNNER_TEMP/approvers"
-       npx yohaku check --production --approvers "$RUNNER_TEMP/approvers"
-     env:
-       APPROVERS: ${{ vars.YOHAKU_APPROVERS }}
+   name: yohaku
+   on:
+     push:
+       branches: [main]
+     pull_request:
+   permissions:
+     contents: read
+   jobs:
+     yohaku:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v7
+           with:
+             persist-credentials: false
+         - uses: actions/setup-node@v7
+           with:
+             node-version: 24
+         - name: Install Yohaku from a commit you chose
+           run: |
+             git clone --quiet https://github.com/crz-dev/yohaku "$RUNNER_TEMP/yohaku"
+             cd "$RUNNER_TEMP/yohaku"
+             git checkout --quiet <full commit hash>
+             npm ci --ignore-scripts
+             npm run build
+         - run: npm ci --ignore-scripts
+         - run: |
+             printf '%s\n' "$APPROVERS" > "$RUNNER_TEMP/approvers"
+             node "$RUNNER_TEMP/yohaku/dist/cli.js" check --production --approvers "$RUNNER_TEMP/approvers"
+           env:
+             APPROVERS: ${{ vars.YOHAKU_APPROVERS }}
    ```
-   With `--approvers`, a missing or malformed file is an error.
-2. **Protect what decides whether the check runs.** Add `/.github/`, `/.yohaku/`, `package.json` and `tsconfig*.json` to `CODEOWNERS`, name people and not bots, and require code owner review and this check on the main branch.
+   `YOHAKU_APPROVERS` is a repository variable with the contents of `.yohaku/approvers`. A pull request cannot edit it. If it is missing or empty, the check fails.
+2. **Protect the workflow. Without this, step 1 protects nothing**, because a pull request can replace the workflow with one that always passes. Add `/.github/`, `/.yohaku/`, `package.json`, `.npmrc` and `tsconfig*.json` to `CODEOWNERS`, naming people and not bots. On the main branch, require this check with GitHub Actions as its source, require code owner review, and dismiss approvals when new commits are pushed. GitHub Free offers these rules only for public repositories.
 3. **Keep the key away from the agent.** An agent running as you can use any key you can use silently. Use a passphrase and do not load the key into `ssh-agent`, or use a hardware key (`ssh-keygen -t ed25519-sk`), which needs a touch each time.
-4. Do not give agents an account that can administer the repository.
+4. Do not give agents an account that can administer the repository, or your own: GitHub cannot tell the two of you apart.
+
+[docs/ci-trial.md](docs/ci-trial.md) shows what this setup did with nine pull requests on GitHub, and what was not tested.
 
 ## Known limits
 
 - **Old approvals stay valid.** Revoking deletes a file, and somebody could restore it from git history. To retire an answer for good, change the question.
 - An approval is not tied to a repository. The same id, question and value elsewhere, with the same approver, would accept it.
+- An approval covers the question and the value, not `required`. Changing it to `false` turns an error into a warning; review has to catch it.
 - Removing a decision and hard-coding its value removes the check. `yohaku scan` may point at it; review has to catch it.
 
 ## Design notes
