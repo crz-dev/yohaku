@@ -3,8 +3,8 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ProjectError } from "../src/analyze.ts";
-import { scan, scanFile } from "../src/scan.ts";
+import { ProjectError } from "../packages/cli/src/analyze.ts";
+import { scan, scanFile } from "../packages/cli/src/scan.ts";
 import { TTL, project } from "./helpers.ts";
 
 const texts = (source: string) => scanFile("a.tsx", source).map((item) => item.text);

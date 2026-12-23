@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { ID_PATTERN } from "./approvals.ts";
 import { NotStatic, evaluate, properties } from "./evaluate.ts";
-import type { Static } from "./index.ts";
+import type { Static } from "yohaku";
 
 export interface Location {
   readonly file: string;

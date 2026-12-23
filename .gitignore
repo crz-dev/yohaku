@@ -14,9 +14,6 @@ coverage/
 .npmrc
 
 # Local tools, editors and systems
-.claude/
-.gemini/
-.agents/
 .idea/
 .vscode/
 *.log

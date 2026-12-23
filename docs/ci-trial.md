@@ -2,7 +2,7 @@
 
 On 2026-12-23 the setup in [SECURITY.md](../SECURITY.md) was run on GitHub Actions in a private scratch repository. Its main branch had one decision, approved with a throwaway key belonging to `alice`, the only name in `vars.YOHAKU_APPROVERS`. Each pull request below added or changed a decision.
 
-Two jobs ran side by side. **Old** is the recipe SECURITY.md had until then: `npm ci`, `npm test`, `npx yohaku check` in one job. **New** is the current one: a separate job, a copy of Yohaku built from a fixed commit, no project code executed.
+Two jobs ran side by side. **Old** is the recipe SECURITY.md had until then: `npm ci`, `npm test`, `npx yohaku check` in one job. **New** is the current one: a separate job, a copy of Yohaku built from a fixed commit, no project code executed. The paths inside Yohaku have since changed.
 
 | Pull request | Should | Old | New |
 |---|---|---|---|

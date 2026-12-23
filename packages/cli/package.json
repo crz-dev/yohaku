@@ -1,0 +1,17 @@
+{
+  "name": "yohaku-cli",
+  "version": "0.1.0",
+  "description": "The yohaku command: follows unapproved decisions through a TypeScript program and keeps them out of production.",
+  "keywords": ["typescript", "static-analysis", "decisions", "assumptions", "ai-agents", "cli"],
+  "homepage": "https://github.com/crz-dev/yohaku#readme",
+  "bugs": "https://github.com/crz-dev/yohaku/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/crz-dev/yohaku.git", "directory": "packages/cli" },
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "bin": { "yohaku": "dist/cli.js" },
+  "exports": { "./package.json": "./package.json" },
+  "files": ["dist"],
+  "dependencies": { "typescript": "6.0.3" },
+  "publishConfig": { "access": "public" }
+}

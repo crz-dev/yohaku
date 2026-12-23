@@ -71,4 +71,4 @@ The checker has to compute most types, so expect somewhat more than a full type 
 
 ## Why TypeScript 6
 
-The analyzer needs the checker in process. TypeScript 7 is a native program whose main package entry point no longer exposes that API, so Yohaku carries its own TypeScript 6. The project under analysis can compile with any version, as long as version 6 can parse it.
+The analyzer needs the checker in process. TypeScript 7 is a native program whose main package entry point no longer exposes that API, so `yohaku-cli` carries its own TypeScript 6, at an exact version. The runtime is a separate package without dependencies, so an application that imports `decision` does not install a compiler. The project under analysis can compile with any version, as long as version 6 can parse it.

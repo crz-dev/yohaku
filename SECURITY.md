@@ -43,7 +43,7 @@ Signatures move the question from "who can write an approval?" to "who can chang
          - run: npm ci --ignore-scripts
          - run: |
              printf '%s\n' "$APPROVERS" > "$RUNNER_TEMP/approvers"
-             node "$RUNNER_TEMP/yohaku/dist/cli.js" check --production --approvers "$RUNNER_TEMP/approvers"
+             node "$RUNNER_TEMP/yohaku/packages/cli/dist/cli.js" check --production --approvers "$RUNNER_TEMP/approvers"
            env:
              APPROVERS: ${{ vars.YOHAKU_APPROVERS }}
    ```

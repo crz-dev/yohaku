@@ -5,11 +5,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { analyze } from "../src/analyze.ts";
-import { ApproversError, readApprovals, readApprovers, signedText, writeApproval } from "../src/approvals.ts";
-import type { Approval } from "../src/approvals.ts";
-import { check } from "../src/check.ts";
-import { isUnprotected, parseApprovers, rejectSignature } from "../src/signatures.ts";
+import { analyze } from "../packages/cli/src/analyze.ts";
+import { ApproversError, readApprovals, readApprovers, signedText, writeApproval } from "../packages/cli/src/approvals.ts";
+import type { Approval } from "../packages/cli/src/approvals.ts";
+import { check } from "../packages/cli/src/check.ts";
+import { isUnprotected, parseApprovers, rejectSignature } from "../packages/cli/src/signatures.ts";
 import { TTL, project } from "./helpers.ts";
 
 const keys = mkdtempSync(join(tmpdir(), "yohaku-keys-"));

@@ -41,6 +41,8 @@ npm ci
 npm run example
 ```
 
+There are two packages: `packages/yohaku` is `decision()`, with no dependencies, and `packages/cli` is the `yohaku` command.
+
 ## Use it
 
 | | |

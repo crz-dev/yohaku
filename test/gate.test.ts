@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ProjectError, analyze } from "../src/analyze.ts";
-import { readApprovals, removeApproval, writeApproval } from "../src/approvals.ts";
-import { check } from "../src/check.ts";
+import { ProjectError, analyze } from "../packages/cli/src/analyze.ts";
+import { readApprovals, removeApproval, writeApproval } from "../packages/cli/src/approvals.ts";
+import { check } from "../packages/cli/src/check.ts";
 import { TTL, project } from "./helpers.ts";
 
 const run = (root: string, production = true, entries: string[] = []) =>

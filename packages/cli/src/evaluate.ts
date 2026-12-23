@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { Static } from "./index.ts";
+import type { Static } from "yohaku";
 
 export class NotStatic extends Error {
   readonly node: ts.Node;

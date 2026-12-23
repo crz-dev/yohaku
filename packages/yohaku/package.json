@@ -1,0 +1,18 @@
+{
+  "name": "yohaku",
+  "version": "0.1.0",
+  "description": "Declare the guesses in your TypeScript, so that unapproved ones can be kept out of production. No dependencies.",
+  "keywords": ["typescript", "decisions", "assumptions", "ai-agents"],
+  "homepage": "https://github.com/crz-dev/yohaku#readme",
+  "bugs": "https://github.com/crz-dev/yohaku/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/crz-dev/yohaku.git", "directory": "packages/yohaku" },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist"],
+  "publishConfig": { "access": "public" }
+}

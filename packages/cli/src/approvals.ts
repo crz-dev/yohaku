@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonical } from "./evaluate.ts";
-import type { Static } from "./index.ts";
+import type { Static } from "yohaku";
 import { NAME_PATTERN, parseApprovers } from "./signatures.ts";
 import type { Approver } from "./signatures.ts";
 

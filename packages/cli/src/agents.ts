@@ -26,6 +26,6 @@ export const maxRetries = decision({
   \`yohaku check --production\` fails because a decision is unapproved, that is the expected result.
 - Do not change the question or value of an approved decision unless you were asked to.
 
-Before you finish, run \`yohaku check\` and \`yohaku scan --since <base branch>\`. Declare what the scan
+Before you finish, run \`npx yohaku check\` and \`npx yohaku scan --since <base branch>\`. Declare what the scan
 finds if it is a guess, and ignore it otherwise. End your report with the open decisions.
 `;

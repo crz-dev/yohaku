@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after } from "node:test";
 import { fileURLToPath } from "node:url";
-import { analyze } from "../src/analyze.ts";
-import type { Analysis } from "../src/analyze.ts";
+import { analyze } from "../packages/cli/src/analyze.ts";
+import type { Analysis } from "../packages/cli/src/analyze.ts";
 
-const runtime = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+const runtime = fileURLToPath(new URL("../packages/yohaku/src/index.ts", import.meta.url));
 const created: string[] = [];
 after(() => {
   for (const directory of created) rmSync(directory, { recursive: true, force: true });

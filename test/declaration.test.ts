@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import ts from "typescript";
-import { analyze } from "../src/analyze.ts";
+import { analyze } from "../packages/cli/src/analyze.ts";
 import { TTL, analyzeFiles, codes, project } from "./helpers.ts";
 
 const declare = (body: string) => analyzeFiles({ "main.ts": `import { decision } from "yohaku";\nconst other = 5;\n${body}` });

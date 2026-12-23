@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { TTL, project } from "./helpers.ts";
 
-const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+const cli = fileURLToPath(new URL("../packages/cli/src/cli.ts", import.meta.url));
 // `script` provides a real terminal. CI runs this on Linux.
 const skip = process.platform !== "linux" || spawnSync("script", ["--version"]).status !== 0;
 

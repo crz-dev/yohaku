@@ -1,24 +1,16 @@
 {
-  "name": "yohaku",
-  "version": "0.1.0",
+  "name": "yohaku-workspace",
   "private": true,
-  "description": "A decision compiler for TypeScript: let agents build on provisional assumptions, and keep unapproved ones out of production.",
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
   "engines": { "node": ">=22.18" },
-  "bin": { "yohaku": "dist/cli.js" },
-  "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./package.json": "./package.json"
-  },
-  "files": ["dist"],
+  "workspaces": ["packages/yohaku", "packages/cli"],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p packages/yohaku && tsc -p packages/cli",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test \"test/*.test.ts\"",
-    "example": "npm run build && node dist/cli.js check -p examples/sessions"
+    "example": "npm run build && node packages/cli/dist/cli.js check -p examples/sessions",
+    "smoke": "npm run build && node scripts/smoke.mjs"
   },
-  "dependencies": { "typescript": "~6.0.3" },
-  "devDependencies": { "@types/node": "^22.0.0" }
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "6.0.3" }
 }
