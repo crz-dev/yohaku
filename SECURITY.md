@@ -33,17 +33,14 @@ Signatures move the question from "who can write an approval?" to "who can chang
          - uses: actions/setup-node@v7
            with:
              node-version: 24
-         - name: Install Yohaku from a commit you chose
+         - name: Install an exact version of Yohaku, away from the project
            run: |
-             git clone --quiet https://github.com/crz-dev/yohaku "$RUNNER_TEMP/yohaku"
-             cd "$RUNNER_TEMP/yohaku"
-             git checkout --quiet <full commit hash>
-             npm ci --ignore-scripts
-             npm run build
+             mkdir "$RUNNER_TEMP/yohaku" && cd "$RUNNER_TEMP/yohaku"
+             npm install --ignore-scripts yohaku-cli@0.1.0
          - run: npm ci --ignore-scripts
          - run: |
              printf '%s\n' "$APPROVERS" > "$RUNNER_TEMP/approvers"
-             node "$RUNNER_TEMP/yohaku/packages/cli/dist/cli.js" check --production --approvers "$RUNNER_TEMP/approvers"
+             node "$RUNNER_TEMP/yohaku/node_modules/yohaku-cli/dist/cli.js" check --production --approvers "$RUNNER_TEMP/approvers"
            env:
              APPROVERS: ${{ vars.YOHAKU_APPROVERS }}
    ```
@@ -60,6 +57,10 @@ Signatures move the question from "who can write an approval?" to "who can chang
 - An approval is not tied to a repository. The same id, question and value elsewhere, with the same approver, would accept it.
 - An approval covers the question and the value, not `required`. Changing it to `false` turns an error into a warning; review has to catch it.
 - Removing a decision and hard-coding its value removes the check. `yohaku scan` may point at it; review has to catch it.
+
+## Releases
+
+Packages are built by [release.yml](.github/workflows/release.yml) from a tag on `main`, without a stored npm token, and a maintainer approves each one on npm with a second factor. `npm audit signatures` verifies where an installed version came from.
 
 ## Design notes
 

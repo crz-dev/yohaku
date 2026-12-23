@@ -31,27 +31,17 @@ $ yohaku check --production
 src/decisions.ts:3: error provisional: auth.session-ttl has not been approved
 ```
 
-## Try it
-
-Yohaku is an early prototype and is not on npm yet. It needs Node 22.18 or later.
+## Install
 
 ```
-git clone https://github.com/crz-dev/yohaku && cd yohaku
-npm ci
-npm run example
-```
-
-To use it in a project of your own until then, pack it here and install the two files there:
-
-```
-npm run build && npm pack --workspaces
-cd ../your-project
-npm install ../yohaku/yohaku-0.1.0.tgz
-npm install --save-dev ../yohaku/yohaku-cli-0.1.0.tgz
+npm install yohaku
+npm install --save-dev yohaku-cli
 npx yohaku check
 ```
 
-`yohaku` is `decision()`, with no dependencies. `yohaku-cli` is the checker, which brings its own TypeScript.
+`yohaku` is `decision()` and has no dependencies. `yohaku-cli` is the checker; it needs Node 22.18 or later and brings its own TypeScript. This is an early release: expect changes before 1.0.
+
+To see it on an example, clone this repository and run `npm ci && npm run example`.
 
 ## Use it
 
