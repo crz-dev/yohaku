@@ -135,16 +135,20 @@ function createMist(canvas, { moving }) {
     const x0 = Math.floor(x), y0 = Math.floor(y), u = x - x0, v = y - y0, a = x0 & 127, b = (x0 + 1) & 127, c = (y0 & 127) * N, d = ((y0 + 1) & 127) * N;
     return (noise[c + a] * (1 - u) + noise[c + b] * u) * (1 - v) + (noise[d + a] * (1 - u) + noise[d + b] * u) * v;
   };
-  let colour = [235, 232, 223], last = 0, time = Math.random() * 900, hand = null, visible = true;
+  let colour = [235, 232, 223], last = 0, time = Math.random() * 900, hand = null, visible = true, veil = 0;
   function draw(seconds) {
     time += seconds;
     const back = Math.exp(-seconds / 7), data = picture.data;
+    veil = Math.max(0, veil - seconds / 3);
+    const deep = veil ** 0.8;
     for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
       const thick = sample(x * 0.42 + time * 0.55, y * 0.8 + time * 0.12) * 0.6 + sample(x * 0.23 - time * 0.3 + 60, y * 0.5 + 31) * 0.4;
       const t = Math.min(1, Math.max(0, (thick - 0.4) / 0.24));
       cleared[i] *= back;
       data[i * 4] = colour[0]; data[i * 4 + 1] = colour[1]; data[i * 4 + 2] = colour[2];
-      data[i * 4 + 3] = t * t * (3 - 2 * t) * 186 * (1 - Math.min(1, cleared[i]));
+      const usual = t * t * (3 - 2 * t) * 186;
+      const all = deep && Math.min(1, Math.max(0, (thick - 0.62) / 0.3 + deep * 2.2));
+      data[i * 4 + 3] = (usual + (255 - usual) * all * all * (3 - 2 * all)) * (1 - Math.min(1, cleared[i]));
     }
     context.putImageData(picture, 0, 0);
   }
@@ -165,13 +169,18 @@ function createMist(canvas, { moving }) {
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) requestAnimationFrame(tick); }).observe(canvas.closest("section"));
   let queued = false;
   function tick(now) {
-    if (now - last > 32 && moving()) { draw(Math.min(0.1, (now - last) / 1000)); last = now; }
+    if (now - last > (veil ? 15 : 32) && moving()) { draw(Math.min(0.1, (now - last) / 1000)); last = now; }
     if (queued || !visible) return;
     queued = true;
     requestAnimationFrame((next) => { queued = false; tick(next); });
   }
   draw(0);
-  return { touch, tint(rgb) { colour = rgb; draw(0); } };
+  return {
+    touch,
+    tint(rgb) { colour = rgb; draw(0); },
+    /** Everything is mist, and then it clears. */
+    lift() { veil = 1; last = performance.now(); draw(0); },
+  };
 }
 
 /** A brush: a slow hand leaves a wide stroke, a quick one a thin stroke. */
@@ -449,9 +458,16 @@ function sweep(x, y) {
 $("#stage").addEventListener("pointermove", (event) => { if (event.pointerType !== "touch") sweep(event.clientX, event.clientY); }, { passive: true });
 for (const name of ["touchstart", "touchmove"]) $("#stage").addEventListener(name, (event) => { for (const each of event.touches) sweep(each.clientX, each.clientY); }, { passive: true });
 
+// Arriving from the portfolio, the page may have been loaded before it is looked at.
+const arrived = root.classList.contains("arrived") && moving();
+const looked = document.prerendering ? new Promise((done) => document.addEventListener("prerenderingchange", done, { once: true })) : null;
 const paintings = $$("#strip img").map((image) => image.complete ? null : new Promise((done) => { image.onload = image.onerror = done; }));
 Promise.race([Promise.all([...paintings, document.fonts.ready]), new Promise((done) => setTimeout(done, 4000))])
-  .then(() => requestAnimationFrame(() => root.classList.remove("loading")));
+  .then(() => looked)
+  .then(() => requestAnimationFrame(() => {
+    if (arrived) mist.lift();
+    root.classList.remove("loading");
+  }));
 
 const seen = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) if (isIntersecting) { target.classList.add("seen"); seen.unobserve(target); }

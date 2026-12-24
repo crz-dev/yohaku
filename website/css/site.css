@@ -78,6 +78,11 @@ header [aria-pressed=true]#lamp { text-decoration: underline; text-decoration-th
 #strip { transition: opacity 4.5s cubic-bezier(.3, 0, .2, 1); }
 .caption { transition: opacity 2.4s ease 1.1s; }
 .js.loading #strip, .js.loading .caption { opacity: 0; }
+/* Arriving inside the mist, it is the mist that clears (see lift in hand.js), and the words follow. */
+.arrived:not(.still) #strip { transition: none; }
+.arrived:not(.still) .caption { transition: opacity 2s ease 1s; }
+.arrived:not(.still) header { transition: opacity 1.6s ease .7s; }
+.js.arrived.loading header { opacity: 0; }
 
 .caption { position: absolute; z-index: 2; left: 0; top: 0; width: var(--w); height: var(--h); transform: translate3d(var(--pan), 0, 0); pointer-events: none; font-size: max(1rem, calc(var(--h) * .0205)); }
 .caption > * { position: absolute; pointer-events: auto; }

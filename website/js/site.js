@@ -124,9 +124,16 @@ function sweep(x, y) {
 $("#stage").addEventListener("pointermove", (event) => { if (event.pointerType !== "touch") sweep(event.clientX, event.clientY); }, { passive: true });
 for (const name of ["touchstart", "touchmove"]) $("#stage").addEventListener(name, (event) => { for (const each of event.touches) sweep(each.clientX, each.clientY); }, { passive: true });
 
+// Arriving from the portfolio, the page may have been loaded before it is looked at.
+const arrived = root.classList.contains("arrived") && moving();
+const looked = document.prerendering ? new Promise((done) => document.addEventListener("prerenderingchange", done, { once: true })) : null;
 const paintings = $$("#strip img").map((image) => image.complete ? null : new Promise((done) => { image.onload = image.onerror = done; }));
 Promise.race([Promise.all([...paintings, document.fonts.ready]), new Promise((done) => setTimeout(done, 4000))])
-  .then(() => requestAnimationFrame(() => root.classList.remove("loading")));
+  .then(() => looked)
+  .then(() => requestAnimationFrame(() => {
+    if (arrived) mist.lift();
+    root.classList.remove("loading");
+  }));
 
 const seen = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) if (isIntersecting) { target.classList.add("seen"); seen.unobserve(target); }

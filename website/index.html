@@ -14,7 +14,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="media/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/site.css">
-<script>document.documentElement.classList.add("js", "loading")</script>
+<script>
+  document.documentElement.classList.add("js", "loading");
+  // From the portfolio, which has just filled with this page's mist.
+  if (location.search === "?from=bycrz") {
+    history.replaceState(history.state, "", location.pathname + location.hash);
+    if (!location.hash) document.documentElement.classList.add("arrived");
+  }
+</script>
 <script type="importmap">{ "imports": { "yohaku": "./js/vendor/yohaku.js" } }</script>
 <script>
   // Opened straight from disk, a page may not load modules, so it gets them in one plain file.
