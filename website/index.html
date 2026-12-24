@@ -166,19 +166,17 @@ function <button type="button" data-trace="invoiceTotal">invoiceTotal</button>(p
   <div class="spread">
   <div class="text">
     <h2>Begin with one question.</h2>
-    <p>Yohaku is an early prototype and is not on npm yet. It needs Node 22.18 or later. Try the example first:</p>
+    <p>Install Yohaku in your TypeScript project. The checker needs Node 22.18 or later. This is an early release, so expect changes before 1.0.</p>
+    <div class="copy"><pre><code>npm install yohaku
+npm install --save-dev yohaku-cli
+npx yohaku check</code></pre><button type="button">Copy</button></div>
+    <p>Then tell your agents about it:</p>
+    <div class="copy"><pre><code>npx yohaku agents >> AGENTS.md</code></pre><button type="button">Copy</button></div>
+    <p>To see it on an example first, clone the repository and run it there:</p>
     <div class="copy"><pre><code>git clone https://github.com/crz-dev/yohaku
 cd yohaku
 npm ci
 npm run example</code></pre><button type="button">Copy</button></div>
-    <p>Then pack it and install it in a project of your own:</p>
-    <div class="copy"><pre><code>npm run build && npm pack --workspaces
-cd ../your-project
-npm install ../yohaku/yohaku-0.1.0.tgz
-npm install --save-dev ../yohaku/yohaku-cli-0.1.0.tgz
-npx yohaku check</code></pre><button type="button">Copy</button></div>
-    <p>And tell your agents about it:</p>
-    <div class="copy"><pre><code>npx yohaku agents >> AGENTS.md</code></pre><button type="button">Copy</button></div>
   </div>
   <dl class="commands">
     <div><dt>check</dt><dd>Report decisions and what depends on them.</dd></div>
