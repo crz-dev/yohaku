@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yohaku: leave room for a human to decide</title>
 <meta name="description" content="A decision compiler for TypeScript. When a coding agent guesses, Yohaku declares the guess, follows it through the program, and keeps it out of production until a person approves it.">
+<meta name="author" content="crz-dev">
 <meta name="theme-color" content="#ebe8df">
 <meta property="og:title" content="Yohaku: leave room for a human to decide">
 <meta property="og:description" content="A decision compiler for TypeScript. Agents build on provisional assumptions. Unapproved ones do not reach production.">
@@ -23,7 +24,7 @@
     script.async = false;
     script.src = local ? "js/offline.js" : "js/site.js";
     // Without the script the page is still there to read.
-    script.onerror = () => { document.documentElement.classList.remove("js", "loading"); document.documentElement.classList.add("plain"); };
+    script.onerror = () => { document.documentElement.classList.remove("js", "loading"); };
     document.head.append(script);
   }
 </script>
@@ -34,8 +35,9 @@
 <header>
   <a class="name" href="#screens"><span aria-hidden="true">余白</span>Yohaku</a>
   <nav aria-label="Page">
-    <a href="#yours" id="open-count">3 open guesses</a>
+    <a href="#yours" id="open-count">4 open guesses</a>
     <button type="button" id="sound" aria-pressed="false">Sound off</button>
+    <button type="button" id="lamp" aria-pressed="false">Lamp</button>
     <a class="wide" href="#start">Install</a>
     <a class="wide" href="https://github.com/crz-dev/yohaku">GitHub</a>
   </nav>
@@ -48,7 +50,7 @@
     <div id="strip">
       <picture><source media="(max-width: 860px)" srcset="media/pines-left-small.webp"><img src="media/pines-left.webp" alt="Left screen: ink pines fading into mist, with a faint snowy mountain at the upper right." width="3260" height="1425"></picture>
       <picture><source media="(max-width: 860px)" srcset="media/pines-right-small.webp"><img src="media/pines-right.webp" alt="Right screen: two groups of ink pines in mist, with empty paper between them." width="3260" height="1425" fetchpriority="high"></picture>
-      <div class="mist" aria-hidden="true"><i></i><i></i><i></i></div>
+      <canvas class="mist" id="mist" aria-hidden="true"></canvas>
     </div>
     <div class="caption c1">
       <h1><span>Leave room </span><span>for a human </span><span>to decide.</span></h1>
@@ -64,6 +66,7 @@
     <div class="caption c3">
       <p>Software has empty places too: the questions nobody answered. An agent fills them in, and its guess looks like every other line.</p>
     </div>
+    <p id="invite" aria-hidden="true">Part the mist with your hand.</p>
   </div>
 </section>
 
@@ -113,11 +116,13 @@ function <button type="button" data-trace="invoiceTotal">invoiceTotal</button>(p
   <div id="sheet" data-status="provisional">
     <div class="pines" aria-hidden="true"></div>
     <div class="signature" aria-hidden="true"><span id="signed"></span><b>決</b></div>
+    <canvas id="brush" aria-hidden="true"></canvas>
+    <button type="button" id="wipe" hidden>Wash the brush strokes away</button>
     <p id="sheet-note" role="status"></p>
   </div>
   <div class="text" data-appear>
     <h2>A person puts their name to it.</h2>
-    <p>An approval is one question, one value and one name. Change the value and the approval no longer counts.</p>
+    <p>An approval is one question, one value and one name. Change the value and the approval no longer counts. Sign in the empty panel with the brush, or type your name, then approve.</p>
     <fieldset id="ttl"><legend>How many seconds should a login last?</legend>
       <label><input type="radio" name="ttl" value="900"><span><b>900</b> 15 minutes</span></label>
       <label><input type="radio" name="ttl" value="3600" checked><span><b>3600</b> 1 hour</span></label>
@@ -146,10 +151,13 @@ function <button type="button" data-trace="invoiceTotal">invoiceTotal</button>(p
 </section>
 
 <section id="yours">
+  <div id="grove" aria-hidden="true"><i></i><i></i></div>
+  <canvas id="leaf" aria-hidden="true"></canvas>
   <div class="text" data-appear>
     <h2>This page has open questions too.</h2>
-    <p>Three things here were never settled. They are declared with the real <code>decision()</code> in <a href="https://github.com/crz-dev/yohaku/blob/main/website/js/decisions.js"><code>decisions.js</code></a>. Your answers apply to your visit only.</p>
+    <p>Four things here were never settled. They are declared with the real <code>decision()</code> in <a href="https://github.com/crz-dev/yohaku/blob/main/website/js/decisions.js"><code>decisions.js</code></a>. Your answers change the page for you alone.</p>
   </div>
+  <svg id="string" aria-hidden="true"><path/></svg>
   <ul id="questions" data-appear></ul>
   <pre id="page-check" role="status"></pre>
 </section>
@@ -193,7 +201,10 @@ npx yohaku check</code></pre><button type="button">Copy</button></div>
     </figcaption>
   </figure>
   <footer>
-    <p><a href="https://github.com/crz-dev/yohaku">Source</a> <a href="https://github.com/crz-dev/yohaku/blob/main/docs/design.md">Design and limits</a> <span>MIT licensed</span></p>
+    <div>
+      <p><a href="https://github.com/crz-dev/yohaku">Source</a> <a href="https://github.com/crz-dev/yohaku/blob/main/docs/design.md">Design and limits</a> <span>MIT licensed</span></p>
+      <a class="stamp" href="https://github.com/crz-dev" aria-label="Made by crz-dev"><span aria-hidden="true">crz<br>dev</span></a>
+    </div>
     <p>Image: public domain, <a href="https://commons.wikimedia.org/wiki/File:Hasegawa_Tohaku_-_Pine_Trees_(Sh%C5%8Drin-zu_by%C5%8Dbu)_-_right_hand_screen.jpg">Wikimedia Commons</a>. Cropped and lightened above, shown whole here.</p>
     <p>Music: <i>Iwashimizu</i> <span lang="ja">岩清水</span> (1904) by Nakao Tozan, for solo shakuhachi, <a href="https://archive.org/details/Iwashimizu">performed by Iburozan</a>. CC0. Gentle echo added.</p>
   </footer>

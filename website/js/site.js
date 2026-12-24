@@ -1,4 +1,5 @@
 import * as declared from "./decisions.js";
+import { createBrush, createLeaf, createMist, createString } from "./hand.js";
 import { createSound } from "./sound.js";
 
 const $ = (selector, base = document) => base.querySelector(selector);
@@ -17,34 +18,76 @@ const reasons = { provisional: "has not been approved", stale: "changed since it
 
 const PAGE = {
   "site.music": { question: "Should music play before anybody asks for it?", assumed: declared.music, choices: [true, false], line: 8 },
-  "site.mist": { question: "May the mist move while somebody is reading?", assumed: declared.mist, choices: ["drifting", "still"], line: 16 },
-  "site.paper": { question: "Should a painting this old be shown lighter than it is?", assumed: declared.paper, choices: ["lightened", "photographed"], line: 24 },
+  "site.paper": { question: "Should a painting this old be shown lighter than it is?", assumed: declared.paper, choices: ["lightened", "photographed"], line: 16 },
+  "site.space": { question: "Should the empty space here stay empty?", assumed: declared.space, choices: ["empty", "pines"], line: 24 },
+  "site.gold": { question: "Should gold leaf be scattered on the paper?", assumed: declared.gold, choices: ["plain", "gold"], line: 32 },
 };
 const kept = store.get("page") ?? {};
 const answers = Object.fromEntries(Object.entries(PAGE).map(([id, { choices, assumed }]) => {
   const old = kept[id] ?? {};
   return [id, { value: choices.includes(old.value) ? old.value : assumed, approval: old.approval ?? null }];
 }));
-const moving = () => !calm.matches && answers["site.mist"].value === "drifting";
+const moving = () => !calm.matches;
+const scatter = createLeaf($("#leaf"), { calm });
+let photographs = null;
+/** The photographs are fetched once somebody asks, and shown when ready, so the two can cross-fade. */
+function applyPaper() {
+  const wanted = () => answers["site.paper"].value === "photographed";
+  if (!wanted()) return root.classList.remove("photographed");
+  photographs ??= Promise.allSettled(["left", "right"].map((side) => {
+    const image = new Image();
+    image.src = `media/pines-${side}-photograph.webp`;
+    return image.decode();
+  })).then(() => { root.classList.add("photographs"); return new Promise(requestAnimationFrame); });
+  photographs.then(() => requestAnimationFrame(() => root.classList.toggle("photographed", wanted())));
+}
 function applyAnswers() {
   root.classList.toggle("still", !moving());
-  root.classList.toggle("photographed", answers["site.paper"].value === "photographed");
+  root.classList.toggle("planted", answers["site.space"].value === "pines");
+  scatter(answers["site.gold"].value === "gold");
+  applyPaper();
 }
 applyAnswers();
 calm.addEventListener("change", applyAnswers);
 
+/* ---------- lamplight ---------- */
+
+const lamp = $("#lamp"), glow = document.createElement("div");
+glow.id = "glow";
+document.body.append(glow);
+const flame = { x: innerWidth * 0.55, y: innerHeight * 0.45, toX: innerWidth * 0.55, toY: innerHeight * 0.45, lit: false };
+function carry() {
+  const ease = calm.matches ? 1 : 0.09;
+  flame.x += (flame.toX - flame.x) * ease;
+  flame.y += (flame.toY - flame.y) * ease;
+  glow.style.transform = `translate3d(${flame.x.toFixed(1)}px, ${flame.y.toFixed(1)}px, 0)`;
+  flame.lit = root.classList.contains("lamplight") && Math.abs(flame.toX - flame.x) + Math.abs(flame.toY - flame.y) > 0.3;
+  if (flame.lit) requestAnimationFrame(carry);
+}
+addEventListener("pointermove", (event) => {
+  flame.toX = event.clientX; flame.toY = event.clientY;
+  if (!flame.lit && root.classList.contains("lamplight")) { flame.lit = true; requestAnimationFrame(carry); }
+}, { passive: true });
+lamp.addEventListener("click", () => {
+  lamp.setAttribute("aria-pressed", String(root.classList.toggle("lamplight")));
+  carry();
+});
+
 /* ---------- sound ---------- */
 
 const soundButton = $("#sound");
+let pluck = () => {};
 const sound = createSound({
   source: "media/iwashimizu.m4a",
   onChange(state) {
     soundButton.dataset.state = state;
+    pluck();
     soundButton.setAttribute("aria-pressed", String(state === "on"));
     soundButton.textContent = { on: "Sound on", off: "Sound off", waiting: "Sound off", missing: "No sound" }[state];
   },
 });
 soundButton.addEventListener("click", sound.toggle);
+pluck = createString($("#string"), { seconds: sound.seconds, sounding: sound.sounding, calm });
 if (answers["site.music"].value) sound.start();
 
 /* ---------- the screens, read from right to left ---------- */
@@ -69,6 +112,18 @@ addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimat
 addEventListener("resize", measure);
 measure();
 
+const mist = createMist($("#mist"), { moving });
+const tintMist = () => mist.tint(answers["site.paper"].value === "photographed" ? [217, 197, 166] : [235, 232, 223]);
+tintMist();
+let parted = 0;
+function sweep(x, y) {
+  const box = strip.getBoundingClientRect();
+  mist.touch((x - box.left) / box.width, (y - box.top) / box.height);
+  if (++parted === 45) $("#invite").classList.add("done");
+}
+$("#stage").addEventListener("pointermove", (event) => { if (event.pointerType !== "touch") sweep(event.clientX, event.clientY); }, { passive: true });
+for (const name of ["touchstart", "touchmove"]) $("#stage").addEventListener(name, (event) => { for (const each of event.touches) sweep(each.clientX, each.clientY); }, { passive: true });
+
 const paintings = $$("#strip img").map((image) => image.complete ? null : new Promise((done) => { image.onload = image.onerror = done; }));
 Promise.race([Promise.all([...paintings, document.fonts.ready]), new Promise((done) => setTimeout(done, 4000))])
   .then(() => requestAnimationFrame(() => root.classList.remove("loading")));
@@ -88,7 +143,12 @@ const PATHS = {
 function trace(name) {
   const [nodes, path, meaning] = PATHS[name];
   $$("[data-trace]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.trace === name)));
-  $$("#trace [id^=n-]").forEach((node) => node.classList.toggle("on", nodes.split(" ").includes(node.id)));
+  $$("#trace [id^=n-]").forEach((node) => {
+    const step = nodes.split(" ").indexOf(node.id);
+    node.classList.remove("on");
+    node.style.transitionDelay = `${Math.max(0, step) * 320}ms`;
+    if (step >= 0) requestAnimationFrame(() => node.classList.add("on"));
+  });
   $("#trace-out").replaceChildren(Object.assign(document.createElement("code"), { textContent: path.replaceAll("->", "-\u2060>") }), line(meaning));
 }
 $$("[data-trace]").forEach((button) => button.addEventListener("click", () => trace(button.dataset.trace)));
@@ -98,6 +158,8 @@ trace("isActive");
 
 const sheet = $("#sheet"), nameInput = $("#name"), approve = $("#approve");
 let approval = null;
+const wipe = $("#wipe"), brush = createBrush($("#brush"), { onChange() { showApproval(); } });
+wipe.addEventListener("click", () => brush.clear());
 nameInput.value = store.get("name") ?? "";
 const plainName = () => nameInput.value.trim().toLowerCase().replace(/\s+/g, "-") || "alice";
 const ttl = () => Number($("[name=ttl]:checked").value);
@@ -108,14 +170,24 @@ function showApproval() {
   if (status === "approved") out.append(line("passed (production): 3 files, 2 decisions, 0 unapproved, 0 errors", "good"));
   else out.append(line(`src/decisions.ts:3: error ${status}: auth.session-ttl ${reasons[status]}`, "bad"), "\nfailed (production): 3 files, 2 decisions, 1 unapproved, 1 error");
   sheet.dataset.status = status;
+  sheet.classList.toggle("written", !brush.empty);
+  wipe.hidden = brush.empty || Boolean(approval);
+  if (approval) $("#brush").dataset.locked = ""; else delete $("#brush").dataset.locked;
+  if (!brush.empty) {
+    const { x, y } = brush.foot;
+    sheet.style.setProperty("--seal-x", x.toFixed(3));
+    sheet.style.setProperty("--seal-y", Math.min(0.84, y + 0.03).toFixed(3));
+  }
   $("#signed").textContent = approval?.approvedBy ?? "";
-  $("#sheet-note").textContent = { provisional: "Nobody has decided.", approved: `${approval?.approvedBy} decided: ${approval?.value} seconds.`, stale: `${approval?.approvedBy} approved ${approval?.value}, not ${ttl()}.` }[status];
+  $("#sheet-note").textContent = { provisional: brush.empty ? "Nobody has decided." : "Signed, but not yet approved.", approved: `${approval?.approvedBy} decided: ${approval?.value} seconds.`, stale: `${approval?.approvedBy} approved ${approval?.value}, not ${ttl()}.` }[status];
   approve.textContent = status === "stale" ? "Approve the new value" : status === "approved" ? "Withdraw approval" : "Approve";
 }
 approve.addEventListener("click", (event) => {
   // A script can click a button. Deciding is for the person reading.
   if (!event.isTrusted) return;
-  approval = statusOf(ttl(), approval) === "approved" ? null : { value: ttl(), approvedBy: plainName() };
+  const withdrawn = statusOf(ttl(), approval) === "approved";
+  approval = withdrawn ? null : { value: ttl(), approvedBy: plainName() };
+  if (withdrawn) brush.clear();
   showApproval();
 });
 nameInput.addEventListener("input", () => store.set("name", nameInput.value));
@@ -159,6 +231,7 @@ for (const [id, { question, choices }] of Object.entries(PAGE)) {
       answers[id].value = choice;
       if (id === "site.music") choice ? sound.start() : sound.stop();
       applyAnswers();
+      tintMist();
       showPage();
     });
     options.append(button);
@@ -189,7 +262,7 @@ function showPage() {
   $("#open-count").textContent = open ? `${open} open ${open === 1 ? "guess" : "guesses"}` : "No open guesses";
   out.replaceChildren(line("$ yohaku check --production"), "\n");
   for (const error of errors) out.append(line(error, "bad"), "\n");
-  out.append(open ? `failed (production): 1 file, 3 decisions, ${open} unapproved, ${open} ${open === 1 ? "error" : "errors"}` : line("passed (production): 1 file, 3 decisions, 0 unapproved, 0 errors", "good"));
+  out.append(open ? `failed (production): 1 file, 4 decisions, ${open} unapproved, ${open} ${open === 1 ? "error" : "errors"}` : line("passed (production): 1 file, 4 decisions, 0 unapproved, 0 errors", "good"));
   store.set("page", answers);
 }
 showPage();

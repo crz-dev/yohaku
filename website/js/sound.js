@@ -48,5 +48,5 @@ export function createSound({ source, onChange }) {
     if (document.hidden) player.pause();
     else if (wanted && state === "on") player.play().catch(() => say("waiting"));
   });
-  return { start, stop, toggle: () => (state === "on" ? stop() : start()) };
+  return { start, stop, seconds: () => player.currentTime, sounding: () => state === "on" && !player.paused, toggle: () => (state === "on" ? stop() : start()) };
 }

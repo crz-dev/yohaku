@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const MODULES = { "yohaku": "vendor/yohaku.js", "./decisions.js": "decisions.js", "./sound.js": "sound.js", "./site.js": "site.js" };
+const MODULES = { "yohaku": "vendor/yohaku.js", "./decisions.js": "decisions.js", "./sound.js": "sound.js", "./hand.js": "hand.js", "./site.js": "site.js" };
 
 export function bundle() {
   const root = import.meta.dirname;

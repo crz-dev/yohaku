@@ -1,8 +1,14 @@
 @font-face { font-family: "Shippori Mincho"; src: url(../fonts/ShipporiMincho-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Yuji Syuku"; src: url(../fonts/YujiSyuku.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Zen Kaku Gothic New"; src: url(../fonts/ZenKaku-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Zen Kaku Gothic New"; src: url(../fonts/ZenKaku-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "M PLUS 1 Code"; src: url(../fonts/MPlus1Code.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+
+/* Registered as colours, so that changing the paper is a slow change. */
+@property --paper { syntax: "<color>"; inherits: true; initial-value: #ebe8df; }
+@property --paper-0 { syntax: "<color>"; inherits: true; initial-value: #ebe8df00; }
+@property --grey { syntax: "<color>"; inherits: true; initial-value: #5d5a53; }
+@property --seal { syntax: "<color>"; inherits: true; initial-value: #a8321f; }
+@property --grow { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
 
 /* Paper and ink. Vermilion is kept for one thing: a decision somebody made. */
 :root {
@@ -15,10 +21,10 @@
   --h: 100vh; --h: 100svh; --w: calc(var(--h) * 4.5754); --pan: calc(100vw - var(--w));
   --left: url(../media/pines-left.webp);
 }
-.photographed { --paper: #d9c5a6; --paper-0: #d9c5a600; --grey: #4b4336; --seal: #96230f; --left: url(../media/pines-left-photograph.webp); }
+.photographed { --paper: #d9c5a6; --paper-0: #d9c5a600; --grey: #4b4336; --seal: #96230f; }
 
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { transition: --paper 2.2s ease, --paper-0 2.2s ease, --grey 2.2s ease, --seal 2.2s ease; background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body { font: 500 1.0625rem/1.85 var(--gothic); overflow-x: clip; }
 h1, h2, h3 { font-family: var(--mincho); font-weight: 500; text-wrap: balance; }
 h2 { font-size: clamp(1.8rem, 1.3rem + 1.7vw, 2.75rem); line-height: 1.35; }
@@ -42,21 +48,30 @@ header nav a:hover, header button:hover { text-decoration: underline; text-decor
 .name { display: flex; align-items: baseline; gap: .75em; font: 500 1.15rem/1.4 var(--mincho); }
 nav { display: flex; gap: clamp(1.1rem, 2.6vw, 2.4rem); }
 
+/* Screens like these were made to be seen by flame, so the page can be too. */
+#glow { position: fixed; z-index: 8; left: -200vmax; top: -200vmax; width: 400vmax; height: 400vmax; pointer-events: none; mix-blend-mode: multiply; opacity: 0; visibility: hidden; transition: opacity 1.6s ease, visibility 1.6s; background: radial-gradient(circle, #fff4dc 0, #f7ddb0 14vmax, #cfae80 32vmax, #a88f6e 62vmax); will-change: transform; }
+.lamplight #glow { opacity: 1; visibility: visible; }
+.lamplight { --grey: #35332e; }
+header [aria-pressed=true]#lamp { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .4em; }
+
 /* The screens hang still while the page moves past them, right to left. */
 #screens { height: calc(var(--h) + (var(--w) - 100vw) * .95); }
 #stage { position: sticky; top: 0; height: var(--h); overflow: hidden; }
 #strip { position: absolute; inset: 0 auto auto 0; width: var(--w); height: var(--h); display: flex; transform: translate3d(var(--pan), 0, 0); will-change: transform; }
 #strip picture { width: 50%; height: 100%; }
 #strip img { display: block; width: 100%; height: 100%; }
-.photographed #strip picture:first-child img { content: url(../media/pines-left-photograph.webp); }
-.photographed #strip picture:nth-child(2) img { content: url(../media/pines-right-photograph.webp); }
+/* The photograph as it is lies over the lightened one, unseen until asked for. */
+#strip picture { position: relative; }
+#strip picture::after, .pines::after, #grove i::after { content: ""; position: absolute; inset: 0; background: inherit; opacity: 0; transition: opacity 2.2s ease; }
+#strip picture::after { background-size: 100% 100%; }
+.photographs #strip picture:first-child::after, .photographs .pines::after, .photographs #grove i:last-child::after { background-image: url(../media/pines-left-photograph.webp); }
+.photographs #strip picture:nth-child(2)::after, .photographs #grove i:first-child::after { background-image: url(../media/pines-right-photograph.webp); }
+.photographed #strip picture::after, .photographed .pines::after, .photographed #grove i::after { opacity: 1; }
 #stage::after { content: ""; position: absolute; inset: auto 0 0; height: 16%; background: linear-gradient(var(--paper-0), var(--paper)); pointer-events: none; }
-.mist { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.mist i { position: absolute; width: 34%; height: 62%; background: radial-gradient(closest-side, var(--paper), var(--paper-0)); opacity: .8; animation: drift 75s ease-in-out infinite alternate; }
-.mist i:nth-child(1) { left: 52%; top: 34%; }
-.mist i:nth-child(2) { left: 80%; top: -14%; animation-duration: 95s; animation-delay: -50s; }
-.mist i:nth-child(3) { left: 2%; top: 26%; animation-duration: 85s; animation-delay: -20s; }
-@keyframes drift { from { transform: translate3d(-28%, 4%, 0); } to { transform: translate3d(34%, -8%, 0); } }
+.mist { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#invite { position: absolute; z-index: 2; right: clamp(1.4rem, 3vw, 3rem); bottom: 1.5rem; font: 500 1rem/1.6 var(--mincho); pointer-events: none; transition: opacity 2.4s ease 2.6s; }
+.js.loading #invite, #invite.done, .still #invite, html:not(.js) #invite { opacity: 0; }
+#invite.done { transition-delay: 0s; }
 .still .mist { display: none; }
 
 /* Out of the mist, slowly. */
@@ -89,7 +104,7 @@ figcaption { font-size: .88rem; color: var(--grey); }
 [data-trace] { font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; text-decoration-color: #1c1b1970; }
 [data-trace]:hover { text-decoration-color: var(--ink); }
 [data-trace][aria-pressed=true] { background: var(--ink); color: var(--paper); text-decoration: none; box-shadow: 0 0 0 .22em var(--ink); }
-#trace [id^=n-] { transition: background-color .6s; box-decoration-break: clone; }
+#trace [id^=n-] { transition: background-color .7s, box-shadow .7s; box-decoration-break: clone; }
 #trace [id^=n-].on { background: #1c1b191f; box-shadow: 0 0 0 .2em #1c1b191f; }
 #trace-out { min-height: 9em; border-top: 1px solid var(--line); padding-top: 1.3em; }
 #trace-out code { display: block; margin-bottom: .6em; overflow-wrap: anywhere; }
@@ -108,6 +123,14 @@ figcaption { font-size: .88rem; color: var(--grey); }
 #sheet[data-status=approved] b { opacity: 1; transition: opacity .25s ease 1.7s; }
 #sheet[data-status=stale] #signed { opacity: .35; }
 #sheet[data-status=stale] b { opacity: .22; transition: opacity 1s; }
+#brush { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: .352; touch-action: none; cursor: crosshair; }
+#brush[data-locked] { touch-action: auto; cursor: default; }
+#sheet[data-status=stale] #brush { opacity: .35; }
+.written #signed { visibility: hidden; }
+.written .signature { left: 0; top: 0; height: 100%; aspect-ratio: .352; }
+.written .signature b { position: absolute; left: calc(var(--seal-x) * 100%); top: calc(var(--seal-y) * 100%); translate: -50% 0; }
+#wipe { position: absolute; left: var(--edge); bottom: 3.2rem; font-size: .9rem; color: var(--grey); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+#wipe:hover { color: var(--ink); }
 #sheet-note { position: absolute; left: var(--edge); bottom: 1.2rem; font-family: var(--mincho); }
 legend { font: 500 1.2rem/1.5 var(--mincho); margin-bottom: .7rem; }
 #ttl label { display: block; cursor: pointer; }
@@ -148,7 +171,19 @@ legend { font: 500 1.2rem/1.5 var(--mincho); margin-bottom: .7rem; }
 #strokes span { grid-column: 1 / -1; font: 500 .8rem/2.8 var(--code); color: var(--grey); padding-left: 3%; }
 #trial > .small { max-width: 38rem; }
 
-#questions { margin: clamp(2.5rem, 7vh, 5rem) 0 2.5rem; border-top: 1px solid var(--line); }
+#yours { position: relative; overflow-x: clip; }
+#yours > :not(#grove, #leaf) { position: relative; z-index: 1; }
+#leaf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#grove { position: absolute; inset: 0; pointer-events: none; }
+#grove i { position: absolute; right: 0; --grow: 0%; opacity: 0; transition: --grow 3.4s cubic-bezier(.3, .1, .2, 1), opacity 1.6s ease; -webkit-mask: radial-gradient(circle farthest-corner at 58% 80%, #000 calc(var(--grow) - 45%), transparent var(--grow)), linear-gradient(90deg, transparent, #000 34%), linear-gradient(transparent, #000 14% 66%, transparent 97%); mask: radial-gradient(circle farthest-corner at 58% 80%, #000 calc(var(--grow) - 45%), transparent var(--grow)), linear-gradient(90deg, transparent, #000 34%), linear-gradient(transparent, #000 14% 66%, transparent 97%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+#grove i:first-child { top: 0; width: 60%; height: calc(clamp(6rem, 21vh, 13rem) + 30rem); background: url(../media/pines-right.webp) 24% 0 / auto 100% no-repeat; }
+#grove i:last-child { bottom: 0; width: 56%; height: calc(clamp(6rem, 21vh, 13rem) + 15rem); background: url(../media/pines-left.webp) 26% 0 / auto 100% no-repeat; transition-delay: .5s; }
+.planted #grove i { --grow: 118%; opacity: 1; }
+#string { display: block; width: 100%; height: 48px; margin: clamp(1rem, 4vh, 3.4rem) 0 -24px; overflow: visible; }
+#string path { fill: none; stroke: var(--ink); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#questions .button { transition: color .35s; }
+#questions .button:not(:hover) { background: var(--paper); }
+#questions { margin: 0 0 2.5rem; }
 #questions li { display: grid; grid-template-columns: minmax(0, 1fr) 17rem 15rem; gap: 2rem; align-items: center; padding: 1.7rem 0; border-bottom: 1px solid var(--line); }
 #questions h3 { font-size: 1.35rem; line-height: 1.5; }
 #questions code { color: var(--grey); font-size: .82rem; }
@@ -163,22 +198,24 @@ legend { font: 500 1.2rem/1.5 var(--mincho); margin-bottom: .7rem; }
 .commands dt { font: 500 .95rem/1.7 var(--code); }
 .commands dd { color: var(--grey); }
 
-#work { padding-bottom: 2.5rem !important; }
+#work { padding-bottom: 2.5rem !important; overflow-x: clip; }
 #work figure { margin: 0; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5%; }
 .pair img { width: 100%; height: auto; display: block; }
+.stamp { display: grid; place-content: center; width: 3.9rem; height: 3.9rem; margin-top: 2.6rem; border: 2px solid var(--ink); border-radius: 3px; font: 400 1.3rem/1.05 var(--brush); text-align: center; letter-spacing: .06em; text-decoration: none; color: var(--ink); transition: background-color .35s, color .35s; }
+.stamp:hover { background: var(--ink); color: var(--paper); }
 #work figcaption { margin-top: 2.2rem; max-width: 34rem; color: var(--ink); font-size: .98rem; }
 #work figcaption b { font: 500 1.35rem/1.6 var(--mincho); }
 #work figcaption [lang] { font-family: var(--mincho); }
-footer { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 1.2rem 3.5rem; margin-top: clamp(5rem, 14vh, 9rem); font-size: .88rem; line-height: 1.75; color: var(--grey); }
-footer p:first-child > * { margin-right: 1.3rem; }
+footer { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 1.2rem 3.5rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.75; color: var(--grey); }
+footer div > p > * { margin-right: 1.3rem; }
 
 @media (max-width: 860px), (max-aspect-ratio: 5/4) {
   :root { --h: 56vh; --h: 56svh; --stage: max(100svh, 36rem); }
   #screens { height: calc(var(--stage) + (var(--w) - 100vw) * .95); }
   #stage { height: var(--stage); top: min(0px, 100svh - var(--stage)); }
   #strip { top: 3.6rem; -webkit-mask: linear-gradient(transparent, #000 9% 88%, transparent); mask: linear-gradient(transparent, #000 9% 88%, transparent); }
-  #stage::after { display: none; }
+  #stage::after, #invite { display: none; }
   .caption { transform: none; width: auto; height: auto; inset: calc(var(--h) + 4.6rem) var(--edge) 0; opacity: 0; visibility: hidden; font-size: 1.03rem; transition: opacity .7s, visibility .7s; }
   .caption.shown { opacity: 1; visibility: visible; }
   .caption.caption > * { position: static; width: auto; }
@@ -192,10 +229,12 @@ footer p:first-child > * { margin-right: 1.3rem; }
 @media (max-width: 860px) {
   header { padding-bottom: 1.6rem; font-size: .88rem; }
   .wide { display: none; }
+  .name span { display: none; }
   .spread, #gate { grid-template-columns: minmax(0, 1fr); }
   #gate { padding-left: 0 !important; padding-right: 0 !important; }
   #gate .text { padding: 0 var(--edge); }
   #sheet { position: relative; top: 0; height: 62svh; }
+  #brush { max-width: 60%; }
   .codes pre { font-size: .8rem; }
   .codes figure { padding-left: 1.1rem; }
   #strokes { grid-template-columns: repeat(3, 1fr); gap: 1.5rem 6%; }
@@ -205,12 +244,18 @@ footer p:first-child > * { margin-right: 1.3rem; }
   .copy pre { padding-right: 0; padding-top: 2rem; font-size: .8rem; }
   .pair { grid-template-columns: 1fr; gap: 1.2rem; }
   .pair img:last-child { order: -1; }
+  #grove i:first-child { position: sticky; display: block; top: 0; width: 100%; height: 100svh; background-size: auto 78svh; background-position: 33% 60%; }
+  #grove i:last-child { display: none; }
+  .planted #grove i { opacity: .34; }
   footer { grid-template-columns: 1fr; }
+  footer > div { display: contents; }
+  .stamp { order: 1; margin-top: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, ::before, ::after { transition-duration: .01s !important; transition-delay: 0s !important; animation: none !important; }
 }
+html:not(.js) #lamp { display: none; }
 /* Without the script the screens simply scroll sideways, from the right. */
 html:not(.js) #screens { height: auto; }
 html:not(.js) #stage { position: relative; top: 0; overflow-x: auto; direction: rtl; }
