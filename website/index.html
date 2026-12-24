@@ -5,15 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yohaku: leave room for a human to decide</title>
 <meta name="description" content="A decision compiler for TypeScript. When a coding agent guesses, Yohaku declares the guess, follows it through the program, and keeps it out of production until a person approves it.">
-<meta name="theme-color" content="#edf1ee">
+<meta name="theme-color" content="#ebe8df">
 <meta property="og:title" content="Yohaku: leave room for a human to decide">
 <meta property="og:description" content="A decision compiler for TypeScript. Agents build on provisional assumptions. Unapproved ones do not reach production.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="media/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="media/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/KaiseiTokumin-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/ZenKaku-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script>document.documentElement.classList.add("js", "loading")</script>
 <script type="importmap">{ "imports": { "yohaku": "./js/vendor/yohaku.js" } }</script>
@@ -25,175 +23,156 @@
     script.async = false;
     script.src = local ? "js/offline.js" : "js/site.js";
     // Without the script the page is still there to read.
-    script.onerror = () => { document.documentElement.classList.remove("js", "loading"); document.documentElement.classList.add("no-water"); };
+    script.onerror = () => { document.documentElement.classList.remove("js", "loading"); document.documentElement.classList.add("plain"); };
     document.head.append(script);
   }
 </script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<canvas id="water" aria-hidden="true"></canvas>
-<p id="loading" role="status">Loading</p>
+<a class="skip" href="#guess">Skip to content</a>
 
-<header class="bar">
-  <a class="name" href="#top">Yohaku</a>
+<header>
+  <a class="name" href="#screens"><span aria-hidden="true">余白</span>Yohaku</a>
   <nav aria-label="Page">
-    <a class="count" href="#yours"><span class="blob" aria-hidden="true"></span><span id="open-count">3 open guesses</span></a>
-    <button type="button" id="sound" aria-pressed="false"><svg viewBox="0 0 28 16" aria-hidden="true"><path/><path/><path/></svg><span>Sound</span></button>
-    <a href="#start">Install</a>
-    <a href="https://github.com/crz-dev/yohaku">GitHub</a>
+    <a href="#yours" id="open-count">3 open guesses</a>
+    <button type="button" id="sound" aria-pressed="false">Sound off</button>
+    <a class="wide" href="#start">Install</a>
+    <a class="wide" href="https://github.com/crz-dev/yohaku">GitHub</a>
   </nav>
 </header>
 
-<main id="main">
+<main>
 
-<section id="top" class="hero" data-paper="white">
-  <p class="big" aria-hidden="true"><span class="glyph" data-glyph="0">余</span><span class="glyph" data-glyph="1">白</span></p>
-  <div class="hero-text" data-void="44">
-    <h1>Leave room for a human to decide.</h1>
-    <p>Coding agents guess when nobody has answered a question. Yohaku declares each guess, follows it through your TypeScript, and keeps it out of production until a person approves it.</p>
-    <p class="actions"><a class="button" href="#start">Install Yohaku</a><a class="quiet" href="#guess">See a guess</a></p>
+<section id="screens">
+  <div id="stage">
+    <div id="strip">
+      <picture><source media="(max-width: 860px)" srcset="media/pines-left-small.webp"><img src="media/pines-left.webp" alt="Left screen: ink pines fading into mist, with a faint snowy mountain at the upper right." width="3260" height="1425"></picture>
+      <picture><source media="(max-width: 860px)" srcset="media/pines-right-small.webp"><img src="media/pines-right.webp" alt="Right screen: two groups of ink pines in mist, with empty paper between them." width="3260" height="1425" fetchpriority="high"></picture>
+      <div class="mist" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+    <div class="caption c1">
+      <h1><span>Leave room </span><span>for a human </span><span>to decide.</span></h1>
+      <div>
+        <p>When nobody has answered a question, a coding agent guesses. Yohaku keeps each guess out of production until a person approves it.</p>
+        <p><a href="#start">Install Yohaku</a></p>
+      </div>
+    </div>
+    <div class="caption c2">
+      <p class="term" lang="ja">余白</p>
+      <p><i>Yohaku</i> is the part of a painting left empty on purpose.</p>
+    </div>
+    <div class="caption c3">
+      <p>Software has empty places too: the questions nobody answered. An agent fills them in, and its guess looks like every other line.</p>
+    </div>
   </div>
-  <p class="gloss" data-void="24"><span><b>余白</b> <i>yohaku</i>, the space left empty on purpose</span></p>
 </section>
 
-<section id="guess" data-paper="asagi">
-  <span class="glyph side" data-glyph="2" aria-hidden="true">仮</span>
-  <div class="guess-text" data-void="40">
-    <h2>One of these numbers is a guess.</h2>
-    <p>Four came from people. One came from an agent that had nobody to ask. Pick the one you think it is.</p>
+<section id="guess" class="spread">
+  <div class="text" data-appear>
+    <h2>A guess should look like a guess.</h2>
+    <p>Nobody said how long a login should last. The agent wrote one hour and carried on. Reading the first version, you would never know.</p>
+    <p>Declared, the value still runs as <code>3600</code>. But the question is now written down, and the compiler knows that nobody has answered it.</p>
   </div>
-  <div class="code" id="guess-code" data-void="44">
-    <p class="file">src/config.ts</p>
-    <div class="lines" role="group" aria-label="Which constant is the guess?">
-      <button type="button" data-name="VAT_RATE"><code>const VAT_RATE = <b>0.2</b>;</code></button>
-      <button type="button" data-name="INVOICE_DUE_DAYS"><code>const INVOICE_DUE_DAYS = <b>30</b>;</code></button>
-      <button type="button" data-name="SESSION_TTL" data-guess><code>const SESSION_TTL = <b>3600</b>;</code></button>
-      <button type="button" data-name="MAX_UPLOAD_MB"><code>const MAX_UPLOAD_MB = <b>25</b>;</code></button>
-      <button type="button" data-name="MAX_RETRIES"><code>const MAX_RETRIES = <b>3</b>;</code></button>
-    </div>
-    <div id="declared">
-      <pre><code>export const sessionTtl = <em>decision</em>({
+  <div class="codes" data-appear>
+    <figure><figcaption>Before</figcaption><pre><code>export const SESSION_TTL = 3600;</code></pre></figure>
+    <figure><figcaption>Declared</figcaption><pre><code>export const sessionTtl = decision({
   id: "auth.session-ttl",
   question: "How many seconds should a login last?",
-  assume: <span class="wet">60 * 60</span>,
-});</code></pre>
-      <p id="verdict" role="status"></p>
-      <p>Declared, it still runs as <code class="wet">3600</code>. The difference is that the compiler now knows it is wet: provisional, and free to change.</p>
-    </div>
+  assume: 60 * 60,
+});</code></pre></figure>
   </div>
 </section>
 
-<section id="trace" data-paper="indigo">
-  <span class="glyph side" data-glyph="3" aria-hidden="true">跡</span>
-  <div class="trace-text" data-void="40">
-    <h2><code>isActive</code> never mentions the guess. It rests on it anyway.</h2>
-    <p>Yohaku follows a decision through variables, calls and fields. Touch a function to see what it stands on.</p>
+<section id="trace" class="spread">
+  <div class="text" data-appear>
+    <h2>It follows the guess.</h2>
+    <p>Yohaku reads your TypeScript and follows each guess through variables, calls and fields. <code>isActive</code> never mentions the session length, yet it rests on it.</p>
+    <p>Choose a function to see what it depends on.</p>
+    <p id="trace-out" role="status"></p>
   </div>
-  <div class="sheets" id="sheets">
-    <svg id="thread" aria-hidden="true"><path class="under"/><path class="over"/><circle r="6"/></svg>
-    <div class="code s1" data-void="34">
-      <p class="file">src/decisions.ts</p>
-      <pre><code>export const <span id="n-decl">sessionTtl</span> = decision({
+  <div class="codes" data-appear>
+    <figure><figcaption>src/decisions.ts</figcaption><pre><code>export const <span id="n-decl">sessionTtl</span> = decision({
   id: "auth.session-ttl",
-  assume: <span class="wet">60 * 60</span>,
-});</code></pre>
-    </div>
-    <div class="code s2" data-void="34">
-      <p class="file">src/sessions.ts</p>
-      <pre><code>function <button type="button" data-trace="login">login</button>(user, now) {
+  assume: 60 * 60,
+});</code></pre></figure>
+    <figure><figcaption>src/sessions.ts</figcaption><pre><code>function <button type="button" data-trace="login">login</button>(user, now) {
   return { user, <span id="n-expires">expiresAt</span>: now + <span id="n-ttl">sessionTtl</span> };
 }
 
 function <button type="button" data-trace="isActive">isActive</button>(session, now) {
   return now &lt; session.<span id="n-field">expiresAt</span>;
-}</code></pre>
-    </div>
-    <div class="code s3" data-void="34">
-      <p class="file">src/accounts.ts</p>
-      <pre><code>/** @settled */
+}</code></pre></figure>
+    <figure><figcaption>src/accounts.ts</figcaption><pre><code>/** @settled */
 function <button type="button" data-trace="invoiceTotal">invoiceTotal</button>(prices) {
   return prices.reduce((a, b) =&gt; a + b, 0);
-}</code></pre>
-    </div>
-    <div class="explain" data-void="34">
-      <p id="trace-out" role="status"></p>
-    </div>
+}</code></pre></figure>
   </div>
 </section>
 
-<section id="seal" data-paper="yellow">
-  <span class="glyph side" data-glyph="4" aria-hidden="true">印</span>
-  <div class="seal-text" data-void="40">
-    <h2>Production waits for your seal.</h2>
-    <p>An approval covers one question and one value. Cut your name into a seal, then press it to the paper.</p>
-    <p class="field"><label for="name">Your name</label><span class="cut"><input id="name" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="alice"><canvas id="preview" width="320" height="320" aria-hidden="true"></canvas></span></p>
+<section id="gate">
+  <div id="sheet" data-status="provisional">
+    <div class="pines" aria-hidden="true"></div>
+    <div class="signature" aria-hidden="true"><span id="signed"></span><b>決</b></div>
+    <p id="sheet-note" role="status"></p>
   </div>
-  <div class="deed" id="deed">
-    <p class="file">auth.session-ttl</p>
-    <p class="question">How many seconds should a login last?</p>
-    <fieldset id="ttl"><legend class="sr">Value</legend>
-      <label><input type="radio" name="ttl" value="900"><span>900<small>15 minutes</small></span></label>
-      <label><input type="radio" name="ttl" value="3600" checked><span>3600<small>1 hour</small></span></label>
-      <label><input type="radio" name="ttl" value="28800"><span>28800<small>8 hours</small></span></label>
-      <label><input type="radio" name="ttl" value="2592000"><span>2592000<small>30 days</small></span></label>
+  <div class="text" data-appear>
+    <h2>A person puts their name to it.</h2>
+    <p>An approval is one question, one value and one name. Change the value and the approval no longer counts.</p>
+    <fieldset id="ttl"><legend>How many seconds should a login last?</legend>
+      <label><input type="radio" name="ttl" value="900"><span><b>900</b> 15 minutes</span></label>
+      <label><input type="radio" name="ttl" value="3600" checked><span><b>3600</b> 1 hour</span></label>
+      <label><input type="radio" name="ttl" value="28800"><span><b>28800</b> 8 hours</span></label>
+      <label><input type="radio" name="ttl" value="2592000"><span><b>2592000</b> 30 days</span></label>
     </fieldset>
-    <div class="slot" id="slot"><span class="slot-mark"></span><div class="print" id="print"></div>
-      <button type="button" id="stone" aria-describedby="press-hint"><canvas></canvas><span class="sr">Press the seal to approve</span></button>
-    </div>
-    <p id="press-hint">Press and hold the stone</p>
-  </div>
-  <div class="gate" data-void="34">
+    <div class="sign"><p><label for="name">Your name</label><input id="name" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="alice"></p><button type="button" class="button" id="approve">Approve</button></div>
     <pre id="gate-out" role="status"></pre>
-    <button type="button" class="quiet" id="revoke" hidden>Revoke the approval</button>
+    <p class="small">In a repository, approvals are files you review like code. List your approvers’ SSH keys and each approval must be signed, so an agent cannot approve its own work. <a href="https://github.com/crz-dev/yohaku/blob/main/SECURITY.md">How signing works</a></p>
   </div>
-  <p class="aside" data-void="28"><span>In a repository, approvals are files you review like code. List your approvers’ SSH keys and each one must be signed, so an agent cannot approve its own work. <a href="https://github.com/crz-dev/yohaku/blob/main/SECURITY.md">How signing works</a></span></p>
 </section>
 
-<section id="trial" data-paper="white">
-  <span class="glyph side" data-glyph="5" aria-hidden="true">計</span>
-  <div class="trial-text" data-void="40">
-    <h2>Agents will say so, if you ask.</h2>
-    <p>We gave an agent six small tasks with questions left open on purpose: 72 chances to admit a guess in each condition. The only difference was a few lines in <code>AGENTS.md</code>.</p>
-    <div class="switch" role="group" aria-label="Condition">
-      <button type="button" data-with="0" aria-pressed="true">Without them</button>
-      <button type="button" data-with="1" aria-pressed="false">With them</button>
+<section id="trial">
+  <div class="spread">
+    <div class="text" data-appear>
+      <h2>Agents will tell you, if you ask.</h2>
+      <p>We gave an agent six small tasks with questions left open on purpose: 72 chances to admit a guess in each condition. The only difference was a few lines in <code>AGENTS.md</code>.</p>
     </div>
-    <p class="score" role="status"><b id="score">0 of 72</b> <span>guesses declared</span></p>
-    <p class="small">36 runs, one model, small tasks written from scratch. Limits an agent simply forgets are still missed. <a href="https://github.com/crz-dev/yohaku/blob/main/docs/trial.md">Read the full trial</a></p>
+    <div class="result" data-appear>
+      <p role="status"><b id="score">0 of 72</b> guesses declared</p>
+      <div class="choices" role="group" aria-label="Condition"><button type="button" data-with="0" aria-pressed="true">Without the lines</button><button type="button" data-with="1" aria-pressed="false">With them</button></div>
+    </div>
   </div>
-  <div class="tally" id="tally" data-void="36" aria-hidden="true"></div>
+  <div id="strokes" aria-hidden="true"></div>
+  <p class="small">36 runs, one model, small tasks written from scratch. Limits an agent simply forgets are still missed. <a href="https://github.com/crz-dev/yohaku/blob/main/docs/trial.md">Read the full trial</a></p>
 </section>
 
-<section id="yours" data-paper="wisteria">
-  <span class="glyph side" data-glyph="6" aria-hidden="true">問</span>
-  <div class="yours-text" data-void="40">
-    <h2>This page has guesses in it too.</h2>
-    <p>Three things here were never settled. They are declared with the real <code>decision()</code> in <a href="https://github.com/crz-dev/yohaku/blob/main/website/js/decisions.js"><code>decisions.js</code></a>. Change them if you like, then seal your answers. They apply to your visit only.</p>
+<section id="yours">
+  <div class="text" data-appear>
+    <h2>This page has open questions too.</h2>
+    <p>Three things here were never settled. They are declared with the real <code>decision()</code> in <a href="https://github.com/crz-dev/yohaku/blob/main/website/js/decisions.js"><code>decisions.js</code></a>. Your answers apply to your visit only.</p>
   </div>
-  <div class="questions" id="questions"></div>
-  <pre class="page-check" id="page-check" data-void="30" role="status"></pre>
+  <ul id="questions" data-appear></ul>
+  <pre id="page-check" role="status"></pre>
 </section>
 
-<section id="start" data-paper="indigo">
-  <span class="glyph side" data-glyph="7" aria-hidden="true">始</span>
-  <div class="start-text" data-void="40">
-    <h2>Start with one guess.</h2>
+<section id="start">
+  <div class="spread">
+  <div class="text">
+    <h2>Begin with one question.</h2>
     <p>Yohaku is an early prototype and is not on npm yet. It needs Node 22.18 or later. Try the example first:</p>
     <div class="copy"><pre><code>git clone https://github.com/crz-dev/yohaku
 cd yohaku
 npm ci
-npm run example</code></pre><button type="button" class="quiet">Copy</button></div>
+npm run example</code></pre><button type="button">Copy</button></div>
     <p>Then pack it and install it in a project of your own:</p>
     <div class="copy"><pre><code>npm run build && npm pack --workspaces
 cd ../your-project
 npm install ../yohaku/yohaku-0.1.0.tgz
 npm install --save-dev ../yohaku/yohaku-cli-0.1.0.tgz
-npx yohaku check</code></pre><button type="button" class="quiet">Copy</button></div>
+npx yohaku check</code></pre><button type="button">Copy</button></div>
     <p>And tell your agents about it:</p>
-    <div class="copy"><pre><code>npx yohaku agents >> AGENTS.md</code></pre><button type="button" class="quiet">Copy</button></div>
+    <div class="copy"><pre><code>npx yohaku agents >> AGENTS.md</code></pre><button type="button">Copy</button></div>
   </div>
-  <dl class="commands" data-void="40">
+  <dl class="commands">
     <div><dt>check</dt><dd>Report decisions and what depends on them.</dd></div>
     <div><dt>check --production</dt><dd>Fail while a required decision is unapproved. Put it in front of your build.</dd></div>
     <div><dt>explain &lt;id&gt;</dt><dd>Show the path from everything that depends on a decision.</dd></div>
@@ -202,26 +181,24 @@ npx yohaku check</code></pre><button type="button" class="quiet">Copy</button></
     <div><dt>scan --since main</dt><dd>List likely guesses that nobody declared.</dd></div>
     <div><dt>agents</dt><dd>Print the instructions for coding agents.</dd></div>
   </dl>
+  </div>
 </section>
 
-<section id="blank" data-paper="blank" aria-labelledby="blank-title">
-  <div class="field-of-seals" id="field"></div>
-  <div class="blank-text">
-    <h2 id="blank-title">This space was left for you.</h2>
-    <p id="blank-hint">Press your seal anywhere.</p>
-    <button type="button" class="quiet" id="keep" hidden>Keep this sheet</button>
-  </div>
+<section id="work">
+  <figure>
+    <div class="pair"><img src="media/screen-left.webp" alt="" loading="lazy" width="1600" height="748"><img src="media/screen-right.webp" alt="" loading="lazy" width="1600" height="749"></div>
+    <figcaption>
+      <p><b>Pine Trees</b> <span lang="ja">松林図屏風</span></p>
+      <p>Hasegawa Tōhaku <span lang="ja">長谷川等伯</span>, late 16th century. Ink on paper, a pair of six-panel folding screens. Tokyo National Museum. National Treasure of Japan.</p>
+    </figcaption>
+  </figure>
   <footer>
     <p><a href="https://github.com/crz-dev/yohaku">Source</a> <a href="https://github.com/crz-dev/yohaku/blob/main/docs/design.md">Design and limits</a> <span>MIT licensed</span></p>
-    <p>Music: “<a href="https://incompetech.com/music/royalty-free/music.html">Ishikari Lore</a>” by Kevin MacLeod (incompetech.com), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Re-encoded, with its level raised and its tone filtered.</p>
+    <p>Image: public domain, <a href="https://commons.wikimedia.org/wiki/File:Hasegawa_Tohaku_-_Pine_Trees_(Sh%C5%8Drin-zu_by%C5%8Dbu)_-_right_hand_screen.jpg">Wikimedia Commons</a>. Cropped and lightened above, shown whole here.</p>
+    <p>Music: <i>Iwashimizu</i> <span lang="ja">岩清水</span> (1904) by Nakao Tozan, for solo shakuhachi, <a href="https://archive.org/details/Iwashimizu">performed by Iburozan</a>. CC0. Gentle echo added.</p>
   </footer>
 </section>
 
 </main>
-
-<svg width="0" height="0" aria-hidden="true" class="filters">
-  <filter id="wet" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".018 .05" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
-  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="8"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
-</svg>
 </body>
 </html>

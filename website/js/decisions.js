@@ -10,21 +10,21 @@ export const music = decision({
   question: "Should music play before anybody asks for it?",
   assume: true,
   alternatives: [false],
-  because: "The page was designed around its sound; no visitor has been asked.",
+  because: "The flute sets the pace of the page; no visitor has been asked.",
+});
+
+export const mist = decision({
+  id: "site.mist",
+  question: "May the mist move while somebody is reading?",
+  assume: "drifting",
+  alternatives: ["still"],
+  because: "Slow drift seemed calm enough; readers have not said.",
 });
 
 export const paper = decision({
   id: "site.paper",
-  question: "What colour is the paper this page is printed on?",
-  assume: "white",
-  alternatives: ["indigo"],
-  because: "Plain kozo is easiest to read in daylight.",
-});
-
-export const water = decision({
-  id: "site.water",
-  question: "May the ink move while somebody is reading?",
-  assume: "moving",
-  alternatives: ["still"],
-  because: "Slow drift seemed calm enough; readers have not said.",
+  question: "Should a painting this old be shown lighter than it is?",
+  assume: "lightened",
+  alternatives: ["photographed"],
+  because: "Paler paper makes the text easier to read, but it alters the photograph.",
 });

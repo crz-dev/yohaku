@@ -6,7 +6,7 @@ A static page with no build step. To look at it, double-click `Open website.cmd`
 node website/serve.mjs --open
 ```
 
-Opening `index.html` directly also works, but the music then plays without its filter and does not drip ink. That route uses `js/offline.js`, which `bundle.mjs` generates each time the server starts; run `node website/bundle.mjs` if you edit the scripts without starting it.
+Opening `index.html` directly also works. That route uses `js/offline.js`, which `bundle.mjs` generates each time the server starts; run `node website/bundle.mjs` if you edit the scripts without starting it.
 
 To publish it, serve this folder. `Open website.cmd`, `serve.mjs`, `bundle.mjs`, `js/offline.js`, `tsconfig.json` and this file are not needed there.
 
@@ -21,13 +21,13 @@ node packages/cli/dist/cli.js check -p website
 
 | File | |
 |---|---|
-| `js/water.js` | The paper, the marbled ink and the spaces in it (WebGL2) |
-| `js/sound.js` | Music, autoplay fallback and sound effects |
-| `js/seal.js` | Cuts a name into a seal |
-| `js/site.js` | Everything else |
+| `js/site.js` | The screens, the approval panel and the page's open questions |
+| `js/sound.js` | Music and the autoplay fallback |
+| `media/pines-*.webp` | The painting without its mount: lightened for the page, and as photographed |
+| `media/screen-*.webp` | Both screens whole, as photographed |
 
 ## Credits
 
-- Music: "Ishikari Lore" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Re-encoded with its level raised; filtered while it plays. The credit in the page footer has to stay.
-- Fonts: Kaisei Tokumin, Zen Kaku Gothic New and M PLUS 1 Code, under the SIL Open Font License (texts in `fonts/`). Subset to the characters used here, so new kanji need new subsets. `media/glyphs.png` is drawn from Kaisei Tokumin.
-- Sound effects are synthesised in the browser.
+- Painting: *Pine Trees* (松林図屏風) by Hasegawa Tōhaku, late 16th century, Tokyo National Museum. Public domain; photographs from Wikimedia Commons ([left](https://commons.wikimedia.org/wiki/File:Hasegawa_Tohaku_-_Pine_Trees_(Sh%C5%8Drin-zu_by%C5%8Dbu)_-_left_hand_screen.jpg), [right](https://commons.wikimedia.org/wiki/File:Hasegawa_Tohaku_-_Pine_Trees_(Sh%C5%8Drin-zu_by%C5%8Dbu)_-_right_hand_screen.jpg)).
+- Music: *Iwashimizu* (岩清水, 1904) by Nakao Tozan (1876–1956), [performed by Iburozan](https://archive.org/details/Iwashimizu) in 2010 and released under CC0. Low rumble removed, levels evened and a gentle echo added.
+- Fonts: Shippori Mincho, Yuji Syuku, Zen Kaku Gothic New and M PLUS 1 Code, under the SIL Open Font License (texts in `fonts/`). Subset to the characters used here, so new kanji need new subsets.
