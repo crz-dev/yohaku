@@ -5,7 +5,10 @@ import { createSound } from "./sound.js";
 const $ = (selector, base = document) => base.querySelector(selector);
 const $$ = (selector, base = document) => [...base.querySelectorAll(selector)];
 const root = document.documentElement;
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const less = matchMedia("(prefers-reduced-motion: reduce)");
+// Someone whose system asks for less motion can still ask for it; every bycrz.dev site goes by the same cookie.
+const asked = root.classList.contains("moving");
+const calm = { get matches() { return less.matches && !asked; } };
 const store = {
   get(key) { try { return JSON.parse(localStorage.getItem(`yohaku.${key}`)); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(`yohaku.${key}`, JSON.stringify(value)); } catch { /* private window */ } },
@@ -48,7 +51,17 @@ function applyAnswers() {
   applyPaper();
 }
 applyAnswers();
-calm.addEventListener("change", applyAnswers);
+less.addEventListener("change", applyAnswers);
+
+const motion = $("#motion");
+// A page opened straight from disk has nowhere to keep the answer.
+motion.hidden = !less.matches || location.protocol === "file:";
+if (asked) $("span", motion).textContent = "Turn off ";
+motion.addEventListener("click", () => {
+  const everywhere = /(^|\.)bycrz\.dev$/.test(location.hostname) ? "; domain=bycrz.dev; secure" : "";
+  document.cookie = `motion=on; path=/; samesite=lax; max-age=${asked ? 0 : 31536000}${everywhere}`;
+  location.reload();
+});
 
 /* ---------- lamplight ---------- */
 

@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/site.css">
 <script>
   document.documentElement.classList.add("js", "loading");
+  if (/(?:^|; )motion=on(?:;|$)/.test(document.cookie)) document.documentElement.classList.add("moving");
   // From the portfolio, which has just filled with this page's mist.
   if (location.search === "?from=bycrz") {
     history.replaceState(history.state, "", location.pathname + location.hash);
@@ -43,6 +44,7 @@
   <a class="name" href="#screens"><span aria-hidden="true">余白</span>Yohaku</a>
   <nav aria-label="Page">
     <a href="#yours" id="open-count">4 open guesses</a>
+    <button type="button" id="motion" title="Your system asks for less motion" hidden><span>Turn on </span>motion</button>
     <button type="button" id="sound" aria-pressed="false">Sound off</button>
     <button type="button" id="lamp" aria-pressed="false">Lamp</button>
     <a class="wide" href="#start">Install</a>
